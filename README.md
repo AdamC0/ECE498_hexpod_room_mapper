@@ -1,29 +1,30 @@
 # JetHexa Room Mapper
 
-## Registered-depth centre-scale correction deployed
+## Registered-depth pixel-layout correction
 
-The latest operator evidence shows a position-dependent inward error rather
-than a uniform offset: lower-left depth is high/right and lower-right depth is
-high/left. The CUDA registrar now expands projected pixels about the true RGB
-optical centre with provisional `pixel_scale_x=1.05` and
-`pixel_scale_y=1.05`; the former `-12/+10` translation defaults are zeroed.
-This shared correction affects the dashboard overlay, semantic depth lookup,
-and fused planner geometry while leaving native collision depth unchanged.
-Commit `211f8f6` is deployed on PT. All 308 host and robot-native tests pass,
-and the CUDA package builds successfully with the target's existing clock-skew
-warnings. Native depth remained near 15.6 Hz before deployment. A paused
-timestamp-matched capture under the corrected registrar paired RGB and depth
-within 27.2 ms and measured 58.87% valid registered coverage overall and
-83.15% in the upper region. The live overlay closely followed the current
-doorway and cabinet boundaries without the reported opposing inward error.
-Exactly one mapper is `AUTO PAUSED` with `Command: stop`, one Hector stack and
-one CUDA registrar are active, and no motion was commanded.
+The operator's brown-box check proved that the deployed 1.05 centre-scale
+candidate was still wrong: it placed the depth rectangle above and right of
+the RGB object. Paused diagnostics found the cause in the calibration model,
+not sensor health or dashboard timing. The 640x480 RGB `CameraInfo` advertises
+`cy` near 180, while synchronized native depth, the driver's hardware-registered
+reference, and the live RGB image all share a pixel layout near the depth
+camera's `cy` of 231. Reprojection through the advertised RGB matrix therefore
+pulled lower geometry upward and toward its incorrect centre.
 
-Treat 1.05 as deployed scene evidence, not completed safety calibration. Before
-motion, fit timestamp-matched stationary edges across both sides and multiple
-depths, then validate a labeled low obstacle against the fused map. Use
-`tools/fit_registered_depth_alignment.py` to fit x/y scale and any residual
-offset from those measured pixel pairs and report the fit RMSE.
+The CUDA registrar now transforms points with the factory depth-to-RGB
+extrinsic but projects them through the live depth pixel layout by default.
+Production scales are 1.0 and offsets are zero. This preserves the small,
+depth-dependent baseline correction without imposing the incompatible RGB
+crop. A synchronized 14.8 ms candidate capture placed the red depth return on
+the brown box and matched the driver's hardware-registration reference. The
+target CUDA package builds and all 308 host and robot-native tests pass. Native
+collision depth remains independent and unchanged. This is stationary scene
+evidence; labeled fused-map and supervised motion checks remain pending, and
+reflective, transparent, out-of-view, or invalid geometry is still not
+guaranteed detectable.
+
+The 1.05 centre-scale deployment described below is superseded by this finding
+and must not be reported as a completed fix.
 
 ## Registered-depth pixel alignment
 

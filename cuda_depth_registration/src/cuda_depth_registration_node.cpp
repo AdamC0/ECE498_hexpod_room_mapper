@@ -32,9 +32,11 @@ class RegistrationNode {
                                      "/camera/depth_registered_cuda/camera_info");
     private_node_.param<std::string>("calibration_service", calibration_service_,
                                      "/camera/get_camera_params");
+    private_node_.param<std::string>("projection_intrinsics", projection_intrinsics_,
+                                     "depth");
     private_node_.param("max_depth_metres", max_depth_metres_, 8.0f);
-    private_node_.param("pixel_scale_x", pixel_scale_x_, 1.05f);
-    private_node_.param("pixel_scale_y", pixel_scale_y_, 1.05f);
+    private_node_.param("pixel_scale_x", pixel_scale_x_, 1.0f);
+    private_node_.param("pixel_scale_y", pixel_scale_y_, 1.0f);
     private_node_.param("pixel_offset_x", pixel_offset_x_, 0.0f);
     private_node_.param("pixel_offset_y", pixel_offset_y_, 0.0f);
     int hole_fill_delta = 50;
@@ -52,6 +54,9 @@ class RegistrationNode {
         pixel_scale_y_ < 0.8f || pixel_scale_y_ > 1.2f) {
       throw std::runtime_error("pixel scales must be within [0.8, 1.2]");
     }
+    if (projection_intrinsics_ != "depth" && projection_intrinsics_ != "rgb") {
+      throw std::runtime_error("projection_intrinsics must be depth or rgb");
+    }
     hole_fill_max_delta_mm_ = static_cast<unsigned int>(hole_fill_delta);
 
     image_publisher_ = node_.advertise<sensor_msgs::Image>(output_image_, 1);
@@ -68,7 +73,8 @@ class RegistrationNode {
     ROS_INFO_STREAM("CUDA depth registration trial: " << input_image_ << " -> "
                     << output_image_ << " (pixel scale x=" << pixel_scale_x_
                     << ", y=" << pixel_scale_y_ << "; residual offset x="
-                    << pixel_offset_x_ << ", y=" << pixel_offset_y_ << ")");
+                    << pixel_offset_x_ << ", y=" << pixel_offset_y_
+                    << "; projection intrinsics=" << projection_intrinsics_ << ")");
   }
 
  private:
@@ -122,6 +128,8 @@ class RegistrationNode {
         message->is_bigendian || message->width < 2 || message->height < 2 ||
         depth_info.width != message->width || depth_info.height != message->height ||
         rgb_info.width < 2 || rgb_info.height < 2 ||
+        (projection_intrinsics_ == "depth" &&
+         (depth_info.width != rgb_info.width || depth_info.height != rgb_info.height)) ||
         message->step < message->width * sizeof(std::uint16_t)) {
       ROS_ERROR_THROTTLE(5.0, "CUDA registration rejected incompatible image/calibration");
       return;
@@ -143,17 +151,24 @@ class RegistrationNode {
     calibration_.depth_fy = static_cast<float>(depth_info.K[4]);
     calibration_.depth_cx = static_cast<float>(depth_info.K[2]);
     calibration_.depth_cy = static_cast<float>(depth_info.K[5]);
-    // The observed error points toward the image centre: lower-left geometry is
-    // high/right while lower-right geometry is high/left. Expand projected
-    // coordinates about the true RGB principal point instead of translating
-    // every pixel in one direction. Optional offsets are residual terms only.
-    calibration_.rgb_fx = static_cast<float>(rgb_info.K[0]) * pixel_scale_x_;
-    calibration_.rgb_fy = static_cast<float>(rgb_info.K[4]) * pixel_scale_y_;
-    calibration_.rgb_cx = static_cast<float>(rgb_info.K[2]) + pixel_offset_x_;
-    calibration_.rgb_cy = static_cast<float>(rgb_info.K[5]) + pixel_offset_y_;
+    // PT's raw 640x480 UVC image does not use the factory RGB pixel layout:
+    // its advertised cy is about 180 even though live RGB/depth correspondences
+    // align around the depth camera's cy near 231. Using that RGB matrix pulls
+    // low geometry upward and toward the advertised centre. Project transformed
+    // RGB-frame points into a virtual camera that uses the live depth pixel
+    // layout by default. This retains the real, depth-dependent baseline
+    // correction without imposing the incompatible factory RGB crop.
+    const sensor_msgs::CameraInfo& projection_info =
+        projection_intrinsics_ == "depth" ? depth_info : rgb_info;
+    calibration_.rgb_fx = static_cast<float>(projection_info.K[0]) * pixel_scale_x_;
+    calibration_.rgb_fy = static_cast<float>(projection_info.K[4]) * pixel_scale_y_;
+    calibration_.rgb_cx = static_cast<float>(projection_info.K[2]) + pixel_offset_x_;
+    calibration_.rgb_cy = static_cast<float>(projection_info.K[5]) + pixel_offset_y_;
     std::fill(calibration_.rgb_distortion, calibration_.rgb_distortion + 5, 0.0f);
-    for (std::size_t index = 0; index < std::min<std::size_t>(5, rgb_info.D.size()); ++index) {
-      calibration_.rgb_distortion[index] = static_cast<float>(rgb_info.D[index]);
+    for (std::size_t index = 0;
+         index < std::min<std::size_t>(5, projection_info.D.size()); ++index) {
+      calibration_.rgb_distortion[index] =
+          static_cast<float>(projection_info.D[index]);
     }
     if (calibration_.depth_fx <= 0.0f || calibration_.depth_fy <= 0.0f ||
         calibration_.rgb_fx <= 0.0f || calibration_.rgb_fy <= 0.0f) {
@@ -182,7 +197,20 @@ class RegistrationNode {
     output.step = output.width * sizeof(std::uint16_t);
     output.data.resize(output_count * sizeof(std::uint16_t));
     std::memcpy(output.data.data(), packed_output_.data(), output.data.size());
-    sensor_msgs::CameraInfo output_info = rgb_info;
+    sensor_msgs::CameraInfo output_info = projection_info;
+    output_info.width = rgb_info.width;
+    output_info.height = rgb_info.height;
+    output_info.K[0] = calibration_.rgb_fx;
+    output_info.K[2] = calibration_.rgb_cx;
+    output_info.K[4] = calibration_.rgb_fy;
+    output_info.K[5] = calibration_.rgb_cy;
+    output_info.P[0] = calibration_.rgb_fx;
+    output_info.P[2] = calibration_.rgb_cx;
+    output_info.P[5] = calibration_.rgb_fy;
+    output_info.P[6] = calibration_.rgb_cy;
+    output_info.P[3] = 0.0;
+    output_info.P[7] = 0.0;
+    output_info.P[11] = 0.0;
     output_info.header = output.header;
     image_publisher_.publish(output);
     info_publisher_.publish(output_info);
@@ -205,9 +233,10 @@ class RegistrationNode {
   std::string output_image_;
   std::string output_info_topic_;
   std::string calibration_service_;
+  std::string projection_intrinsics_ = "depth";
   float max_depth_metres_ = 8.0f;
-  float pixel_scale_x_ = 1.05f;
-  float pixel_scale_y_ = 1.05f;
+  float pixel_scale_x_ = 1.0f;
+  float pixel_scale_y_ = 1.0f;
   float pixel_offset_x_ = 0.0f;
   float pixel_offset_y_ = 0.0f;
   unsigned int hole_fill_max_delta_mm_ = 50;

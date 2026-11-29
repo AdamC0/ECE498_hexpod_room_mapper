@@ -7,33 +7,28 @@ ROBOT:
   Web: http://192.168.137.223:8000
   Never store the SSH password in project files.
 
-REGISTERED-DEPTH CENTRE-SCALE CORRECTION (DEPLOYED; MOTION CHECK PENDING):
-  [x] Classify the reported opposing-corner displacement as an inward scale
-      error rather than a uniform principal-point translation.
-  [x] Replace production -12/+10 translation defaults with a provisional 1.05
-      x/y focal scale about the true RGB optical centre and zero offsets.
-  [x] Bound scale to 0.8-1.2 and retain bounded offsets only for a measured
-      residual translation.
-  [x] Keep the shared registered stream correction upstream of overlay,
-      semantic depth lookup, and fused planning; keep native collision depth
-      unchanged.
-  [x] Add synthetic regression coverage: centre fixed, lower-left moves
-      left/down, and lower-right moves right/down.
-  [x] Add an offline correspondence fitter for x/y scale, residual offset,
-      and fit RMSE; synthetic points recover known calibration exactly.
-  [x] Build the CUDA package and run all 308 tests natively on PT while stopped.
-      The build passed with the target's existing clock-skew warnings.
-  [x] Deploy commit 211f8f6 and verify one CUDA registrar, one Hector stack,
-      and one mapper AUTO PAUSED with Command: stop. No motion was commanded.
-  [x] Capture a paused synchronized RGB/depth pair (27.2 ms delta); registered
-      coverage was 58.87% overall and 83.15% in the upper region. The current
-      doorway/cabinet boundaries showed no obvious opposing inward contraction.
-  [ ] AUTO PAUSED, capture synchronized RGB/depth with matte edges near the
-      left, centre, and right at more than one distance. Fit x/y scales first;
-      use offsets only if a consistent residual translation remains.
-  [ ] Confirm alignment at centre and all four quadrants, including foreground
-      z-buffer edges and invalid holes. Do not accept a single-object fit.
+REGISTERED-DEPTH PIXEL-LAYOUT CORRECTION (STATIONARY VALIDATION PASSED):
+  [x] Reject the deployed 1.05 centre-scale candidate: the operator's brown-box
+      overlay still showed the depth rectangle above and right of RGB.
+  [x] Confirm native depth remains healthy near 15.6 Hz and leave motion stopped.
+  [x] Capture the driver's hardware-registered reference. It aligns the brown
+      box and is effectively the native 640x480 pixel layout (0.929 valid-mask
+      IoU, approximately zero phase shift, 1 mm median joint-pixel error).
+  [x] Identify the incompatible calibration: RGB advertises cy=179.98 while the
+      live RGB/native correspondence uses the depth layout near cy=231.11.
+  [x] Keep the factory depth-to-RGB extrinsic, but default CUDA projection to
+      depth intrinsics with 1.0 scales and zero offsets. Retain explicit RGB
+      intrinsics only as a diagnostic rollback.
+  [x] Build on PT and pass all 308 host and robot-native tests.
+  [x] Capture a 14.8 ms synchronized candidate pair; verify the red return lands
+      on the brown box and matches the driver hardware-registration reference.
+  [ ] After committed deployment, verify one CUDA registrar and one mapper in
+      AUTO PAUSED/Command: stop, with Hector as the only SLAM stack.
+  [ ] Recheck labeled objects across the frame and at multiple distances.
   [ ] Recheck a labeled low obstacle against fused-map cells before any motion.
+
+  NOTE: The former 1.05 centre-scale checklist is superseded. Its broad scene
+  inspection missed the operator's labeled foreground failure.
 
 REGISTERED-DEPTH PIXEL ALIGNMENT (DEPLOYED; LABELED MAP CHECK PENDING):
   [x] Capture timestamp-matched RGB/CUDA depth while paused (11.1 ms delta).

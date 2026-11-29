@@ -6,6 +6,7 @@
   <arg name="output_image" default="/camera/depth_registered_cuda/image_raw" />
   <arg name="output_camera_info" default="/camera/depth_registered_cuda/camera_info" />
   <arg name="calibration_service" default="/camera/get_camera_params" />
+  <arg name="projection_intrinsics" default="depth" />
 
   <include file="$(find cuda_depth_registration)/launch/cuda_depth_registration.launch">
     <arg name="input_image" value="$(arg input_image)" />
@@ -14,5 +15,6 @@
     <arg name="output_image" value="$(arg output_image)" />
     <arg name="output_camera_info" value="$(arg output_camera_info)" />
     <arg name="calibration_service" value="$(arg calibration_service)" />
+    <arg name="projection_intrinsics" value="$(arg projection_intrinsics)" />
   </include>
 </launch>

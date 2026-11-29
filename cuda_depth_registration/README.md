@@ -8,23 +8,22 @@ The legacy driver stream remains available through the launcher's explicit
 `--registered-depth-backend driver` rollback option.
 
 The node obtains the camera's factory right-to-left rotation and translation
-from `/camera/get_camera_params`, combines those extrinsics with the live depth
-and RGB `CameraInfo`, and uses a CUDA `atomicMin` z-buffer so the nearest surface
-wins when multiple depth pixels project to one RGB pixel. Output keeps the
-native depth timestamp, uses the RGB optical frame, and is published as
-`16UC1` millimetres with matching RGB camera information.
+from `/camera/get_camera_params` and uses a CUDA `atomicMin` z-buffer so the
+nearest surface wins when multiple depth pixels project to one output pixel.
+Output keeps the native depth timestamp, uses the RGB optical frame, and is
+published as `16UC1` millimetres with matching effective camera information.
 One-pixel projection holes are filled only when at least two four-neighbours
 agree within 50 mm; the nearer value wins to avoid weakening foreground depth.
-The production launch applies a provisional raw-RGB alignment correction inside
-registration. The observed error points inward toward the image centre, so the
-projection uses `pixel_scale_x=1.05` and `pixel_scale_y=1.05` to expand about
-the true RGB principal point. The former constant `-12/+10` pixel translation
-cannot correct opposite horizontal errors on the two sides and is now zero by
-default. Bounded offsets remain available only for a measured residual
-translation. Because correction occurs before publication, the overlay,
+PT's raw 640x480 UVC RGB image does not follow its advertised RGB calibration
+layout: `cy` is reported near 180 although synchronized native depth, driver
+hardware registration, and RGB correspondences use the depth layout near 231.
+Projecting through the advertised RGB matrix caused the nonlinear inward error
+and moved low objects more than 50 pixels upward. Production therefore retains
+the factory depth-to-RGB extrinsic but projects into a virtual camera using the
+live depth intrinsics. `projection_intrinsics=depth`, unit scales, and zero
+offsets are the defaults; `projection_intrinsics=rgb` remains available for
+diagnosis. Because this correction occurs before publication, the overlay,
 object-depth association, and planner projection consume the same geometry.
-Fit the final scales and any residual offsets from timestamp-matched stationary
-RGB/depth correspondences before supervised motion validation.
 
 Record at least four corresponding edge pixels spanning both sides and the
 upper/lower image in JSON, using the RGB `CameraInfo` principal point:

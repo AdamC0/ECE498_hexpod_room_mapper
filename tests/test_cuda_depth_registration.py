@@ -30,13 +30,14 @@ class CudaDepthRegistrationTests(unittest.TestCase):
         self.assertEqual(args['output_camera_info'],
                          '/camera/depth_registered_cuda/camera_info')
 
-    def test_production_launch_expands_projection_about_optical_centre(self):
+    def test_production_launch_uses_live_depth_pixel_layout(self):
         root = ET.parse(
             str(self.root / 'launch' / 'cuda_depth_registration.launch')).getroot()
         args = {item.attrib['name']: item.attrib.get('default')
                 for item in root.findall('arg')}
-        self.assertEqual(args['pixel_scale_x'], '1.05')
-        self.assertEqual(args['pixel_scale_y'], '1.05')
+        self.assertEqual(args['projection_intrinsics'], 'depth')
+        self.assertEqual(args['pixel_scale_x'], '1.0')
+        self.assertEqual(args['pixel_scale_y'], '1.0')
         self.assertEqual(args['pixel_offset_x'], '0.0')
         self.assertEqual(args['pixel_offset_y'], '0.0')
         params = {item.attrib['name']: item.attrib.get('value')
@@ -45,21 +46,21 @@ class CudaDepthRegistrationTests(unittest.TestCase):
         self.assertEqual(params['pixel_scale_y'], '$(arg pixel_scale_y)')
         self.assertEqual(params['pixel_offset_x'], '$(arg pixel_offset_x)')
         self.assertEqual(params['pixel_offset_y'], '$(arg pixel_offset_y)')
+        self.assertEqual(params['projection_intrinsics'],
+                         '$(arg projection_intrinsics)')
 
-        # A focal scale expands around the principal point rather than moving
-        # both sides in the same direction like a constant pixel translation.
-        cx, cy = 319.5, 239.5
-        scale_x = float(args['pixel_scale_x'])
-        scale_y = float(args['pixel_scale_y'])
-        project = lambda u, v: (
-            cx + scale_x * (u - cx), cy + scale_y * (v - cy))
-        lower_left = project(80.0, 420.0)
-        lower_right = project(560.0, 420.0)
-        self.assertLess(lower_left[0], 80.0)
-        self.assertGreater(lower_left[1], 420.0)
-        self.assertGreater(lower_right[0], 560.0)
-        self.assertGreater(lower_right[1], 420.0)
-        self.assertEqual(project(cx, cy), (cx, cy))
+        # PT's advertised RGB cy is about 180 for a 640x480 UVC image, while
+        # synchronized vendor/native evidence retains the depth layout near
+        # cy=231. Reprojecting through the advertised RGB matrix pulls a low
+        # object roughly 50-60 pixels upward; the virtual depth layout does not.
+        depth_fy, depth_cy = 383.57, 231.11
+        rgb_fy, rgb_cy = 359.54, 179.98
+        source_v = 320.0
+        normalized_y = (source_v - depth_cy) / depth_fy
+        bad_rgb_v = rgb_fy * normalized_y + rgb_cy
+        virtual_depth_v = depth_fy * normalized_y + depth_cy
+        self.assertLess(bad_rgb_v, source_v - 50.0)
+        self.assertAlmostEqual(virtual_depth_v, source_v)
 
     def test_kernel_uses_z_buffer_and_factory_extrinsic_inverse(self):
         source = (self.root / 'src' / 'cuda_registration_kernel.cu').read_text(
@@ -78,10 +79,11 @@ class CudaDepthRegistrationTests(unittest.TestCase):
         self.assertIn('output.header.frame_id = rgb_info.header.frame_id', source)
         self.assertIn('GetCameraParams', source)
         self.assertIn('service.response.r2l_t[index] * 0.001f', source)
-        self.assertIn('rgb_info.K[0]) * pixel_scale_x_', source)
-        self.assertIn('rgb_info.K[4]) * pixel_scale_y_', source)
-        self.assertIn('rgb_info.K[2]) + pixel_offset_x_', source)
-        self.assertIn('rgb_info.K[5]) + pixel_offset_y_', source)
+        self.assertIn('projection_intrinsics_ == "depth" ? depth_info : rgb_info',
+                      source)
+        self.assertIn('projection_info.K[0]) * pixel_scale_x_', source)
+        self.assertIn('projection_info.K[4]) * pixel_scale_y_', source)
+        self.assertIn('output_info.K[5] = calibration_.rgb_cy', source)
 
     def test_correspondence_fit_recovers_scale_and_residual_offset(self):
         centre = (319.5, 239.5)

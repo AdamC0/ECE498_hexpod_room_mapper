@@ -2641,3 +2641,32 @@ This is paused deployment and current-scene alignment evidence, not completed
 calibration or physical safety validation. Multi-distance correspondence
 fitting, a labeled low-obstacle fused-map check, and directly supervised motion
 remain required before closing those run-sheet items.
+
+## Supersede centre scaling with the observed live pixel layout - 2026-11-29
+
+The operator's labeled brown-box inspection disproved the conclusion above:
+with 1.05 scaling, the red depth rectangle was still visibly above and right of
+the RGB object. The broad doorway/cabinet inspection was insufficient evidence
+and the issue was not fixed.
+
+Paused isolation showed healthy native depth near 15.6 Hz. The Astra driver's
+hardware-registered depth aligned the box and was effectively identical to the
+native 640x480 layout: valid-mask IoU was 0.929, phase shift was approximately
+zero, and median joint-pixel depth difference was 1 mm. Calibration inspection
+then found that the raw RGB stream advertises `cy=179.98` while the matching
+native layout uses `cy=231.11`. Reprojecting through the advertised RGB matrix
+pulls low geometry more than 50 pixels upward and toward that false centre.
+
+Chosen: continue applying the factory depth-to-RGB extrinsic, but project the
+transformed points through a virtual camera using the live depth intrinsics by
+default. Use unit pixel scales and zero offsets. Publish the effective virtual
+camera matrix with the registered stream, retain the RGB optical frame, and
+keep `projection_intrinsics=rgb` only as an explicit diagnostic rollback. The
+native collision stream and 0.60 m stop remain unchanged.
+
+The target package builds with the known clock-skew warnings and all 308 host
+and robot-native tests pass. A paused synchronized candidate capture was within
+14.8 ms and placed the red return on the brown box, visually matching the
+driver reference. This is stationary registration evidence, not labeled fused-
+map or supervised motion validation. Reflective, transparent, out-of-view, and
+invalid geometry remain limitations.

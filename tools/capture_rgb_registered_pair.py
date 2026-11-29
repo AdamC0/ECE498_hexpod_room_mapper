@@ -14,7 +14,11 @@ from sensor_msgs.msg import Image
 
 def main():
     output_dir = sys.argv[1] if len(sys.argv) > 1 else "/tmp/room_mapper_alignment"
-    os.makedirs(output_dir, exist_ok=True)
+    rgb_topic = sys.argv[2] if len(sys.argv) > 2 else "/camera/rgb/image_raw"
+    depth_topic = (sys.argv[3] if len(sys.argv) > 3 else
+                   "/camera/depth_registered_cuda/image_raw")
+    if not os.path.isdir(output_dir):
+        os.makedirs(output_dir)
     ready = threading.Event()
     result = {}
 
@@ -36,9 +40,8 @@ def main():
         ready.set()
 
     rospy.init_node("capture_rgb_registered_pair", anonymous=True)
-    rgb_sub = message_filters.Subscriber("/camera/rgb/image_raw", Image)
-    depth_sub = message_filters.Subscriber(
-        "/camera/depth_registered_cuda/image_raw", Image)
+    rgb_sub = message_filters.Subscriber(rgb_topic, Image)
+    depth_sub = message_filters.Subscriber(depth_topic, Image)
     sync = message_filters.ApproximateTimeSynchronizer(
         [rgb_sub, depth_sub], queue_size=20, slop=0.05)
     sync.registerCallback(capture)
@@ -50,9 +53,10 @@ def main():
         raise RuntimeError("Could not write %s" % rgb_path)
     if not cv2.imwrite(depth_path, result["depth"]):
         raise RuntimeError("Could not write %s" % depth_path)
-    print("rgb=%s depth=%s delta_ms=%.3f" % (
+    print("rgb=%s depth=%s delta_ms=%.3f rgb_topic=%s depth_topic=%s" % (
         rgb_path, depth_path,
-        1000.0 * (result["rgb_stamp"] - result["depth_stamp"])))
+        1000.0 * (result["rgb_stamp"] - result["depth_stamp"]),
+        rgb_topic, depth_topic))
 
 
 if __name__ == "__main__":

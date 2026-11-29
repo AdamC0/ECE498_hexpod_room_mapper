@@ -7,10 +7,11 @@
   <arg name="output_image" default="/camera/depth_registered_cuda/image_raw" />
   <arg name="output_camera_info" default="/camera/depth_registered_cuda/camera_info" />
   <arg name="calibration_service" default="/camera/get_camera_params" />
-  <!-- Expand the inward-biased projection about the RGB optical centre.
-       Offsets remain available only for a measured residual translation. -->
-  <arg name="pixel_scale_x" default="1.05" />
-  <arg name="pixel_scale_y" default="1.05" />
+  <!-- The raw UVC image does not use the factory RGB crop/principal point.
+       Keep the live depth pixel layout while applying the RGB baseline. -->
+  <arg name="projection_intrinsics" default="depth" />
+  <arg name="pixel_scale_x" default="1.0" />
+  <arg name="pixel_scale_y" default="1.0" />
   <arg name="pixel_offset_x" default="0.0" />
   <arg name="pixel_offset_y" default="0.0" />
 
@@ -22,6 +23,7 @@
     <param name="output_image" value="$(arg output_image)" />
     <param name="output_camera_info" value="$(arg output_camera_info)" />
     <param name="calibration_service" value="$(arg calibration_service)" />
+    <param name="projection_intrinsics" value="$(arg projection_intrinsics)" />
     <param name="pixel_scale_x" value="$(arg pixel_scale_x)" />
     <param name="pixel_scale_y" value="$(arg pixel_scale_y)" />
     <param name="pixel_offset_x" value="$(arg pixel_offset_x)" />
