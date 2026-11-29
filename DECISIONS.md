@@ -2670,3 +2670,9 @@ and robot-native tests pass. A paused synchronized candidate capture was within
 driver reference. This is stationary registration evidence, not labeled fused-
 map or supervised motion validation. Reflective, transparent, out-of-view, and
 invalid geometry remain limitations.
+
+Commit `93d0413` is deployed. The safe launcher preserved Hector and restored
+one CUDA registrar and exactly one mapper in `AUTO PAUSED` with `Command: stop`.
+The effective published matrix has `fy=383.57` and `cy=231.11`; a post-launch
+pair was synchronized within 4.1 ms and retained the corrected brown-box
+alignment. No motion was commanded.

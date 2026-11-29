@@ -21,7 +21,10 @@ target CUDA package builds and all 308 host and robot-native tests pass. Native
 collision depth remains independent and unchanged. This is stationary scene
 evidence; labeled fused-map and supervised motion checks remain pending, and
 reflective, transparent, out-of-view, or invalid geometry is still not
-guaranteed detectable.
+guaranteed detectable. Commit `93d0413` is deployed. A post-launch synchronized
+pair was within 4.1 ms and retained the corrected box alignment. Exactly one
+mapper is `AUTO PAUSED` with `Command: stop`, with one CUDA registrar and Hector
+as the only SLAM stack; no motion was commanded.
 
 The 1.05 centre-scale deployment described below is superseded by this finding
 and must not be reported as a completed fix.

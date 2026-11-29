@@ -23,9 +23,12 @@ The CUDA package builds on PT with the known clock-skew warnings. All 308 host
 and robot-native tests pass. A paused synchronized candidate pair was within
 14.8 ms, placed the red depth return on the brown box, and visually matched the
 driver reference. Native collision depth and its 0.60 m stop are unchanged.
-The mapper must remain paused until final deployment/restart verification below;
-labeled fused-map and supervised motion validation remain pending. The earlier
-1.05 entry is retained only as superseded history and is not a valid fix.
+Commit `93d0413` is deployed. The safe launcher preserved Hector and started
+one CUDA registrar and exactly one mapper in `AUTO PAUSED` with `Command: stop`.
+A post-launch pair was within 4.1 ms and retained the corrected box alignment;
+no motion was commanded. Labeled multi-distance/fused-map and supervised motion
+validation remain pending. The earlier 1.05 entry is retained only as
+superseded history and is not a valid fix.
 
 ## Registered-depth alignment deployed; labeled map check pending - 2026-11-23
 

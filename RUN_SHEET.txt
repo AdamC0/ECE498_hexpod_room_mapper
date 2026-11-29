@@ -22,8 +22,9 @@ REGISTERED-DEPTH PIXEL-LAYOUT CORRECTION (STATIONARY VALIDATION PASSED):
   [x] Build on PT and pass all 308 host and robot-native tests.
   [x] Capture a 14.8 ms synchronized candidate pair; verify the red return lands
       on the brown box and matches the driver hardware-registration reference.
-  [ ] After committed deployment, verify one CUDA registrar and one mapper in
-      AUTO PAUSED/Command: stop, with Hector as the only SLAM stack.
+  [x] Deploy commit 93d0413 and verify one CUDA registrar and one mapper in
+      AUTO PAUSED/Command: stop, with Hector as the only SLAM stack. A 4.1 ms
+      post-launch pair retained the corrected box alignment; no motion occurred.
   [ ] Recheck labeled objects across the frame and at multiple distances.
   [ ] Recheck a labeled low obstacle against fused-map cells before any motion.
 
