@@ -2614,3 +2614,30 @@ recover known calibration exactly. The robot is unavailable, so target
 compilation, native tests, timestamp-matched edge fitting, labeled planner
 alignment, and all motion checks remain pending. Do not describe 1.05 as a
 completed calibration until those paused checks fit and validate it.
+
+## Deploy the centre-scale registered-depth correction - 2026-11-29
+
+Live diagnosis separated sensor health from registration geometry. With the
+mapper and SLAM stopped, native depth published steadily near 15.6 Hz and RGB
+near 29.7 Hz, so the reported problem was not a dead camera or USB dropout.
+The robot was still on revision `4171092` and had never received the committed
+centre-scale correction.
+
+Chosen: deploy commit `211f8f6`, rebuild the CUDA registrar, and retain the
+bounded `pixel_scale_x=1.05`, `pixel_scale_y=1.05`, and zero residual offsets.
+The correction remains upstream of the overlay, semantic association, and
+fused planner; native collision depth and its 0.60 m stop remain unchanged.
+
+All 308 tests pass on the Windows host and natively on PT. The CUDA package
+build succeeds with the robot's existing clock-skew warnings. A paused
+timestamp-matched capture had a 27.2 ms RGB/depth delta, 58.87% valid registered
+coverage overall, and 83.15% upper-region coverage. The live overlay closely
+followed doorway and cabinet boundaries in the available scene without the
+reported opposing inward contraction. Exactly one mapper remains `AUTO PAUSED`
+with `Command: stop`, one Hector stack and one CUDA registrar are active, and no
+motion was commanded.
+
+This is paused deployment and current-scene alignment evidence, not completed
+calibration or physical safety validation. Multi-distance correspondence
+fitting, a labeled low-obstacle fused-map check, and directly supervised motion
+remain required before closing those run-sheet items.

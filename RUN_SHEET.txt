@@ -1,4 +1,4 @@
-JETHEXA ROOM MAPPER - CURRENT RUN SHEET (2026-11-25)
+JETHEXA ROOM MAPPER - CURRENT RUN SHEET (2026-11-29)
 =====================================================
 
 ROBOT:
@@ -7,7 +7,7 @@ ROBOT:
   Web: http://192.168.137.223:8000
   Never store the SSH password in project files.
 
-REGISTERED-DEPTH CENTRE-SCALE CORRECTION (CANDIDATE; ROBOT UNAVAILABLE):
+REGISTERED-DEPTH CENTRE-SCALE CORRECTION (DEPLOYED; MOTION CHECK PENDING):
   [x] Classify the reported opposing-corner displacement as an inward scale
       error rather than a uniform principal-point translation.
   [x] Replace production -12/+10 translation defaults with a provisional 1.05
@@ -21,7 +21,13 @@ REGISTERED-DEPTH CENTRE-SCALE CORRECTION (CANDIDATE; ROBOT UNAVAILABLE):
       left/down, and lower-right moves right/down.
   [x] Add an offline correspondence fitter for x/y scale, residual offset,
       and fit RMSE; synthetic points recover known calibration exactly.
-  [ ] Build the CUDA package and run the full suite natively on PT while stopped.
+  [x] Build the CUDA package and run all 308 tests natively on PT while stopped.
+      The build passed with the target's existing clock-skew warnings.
+  [x] Deploy commit 211f8f6 and verify one CUDA registrar, one Hector stack,
+      and one mapper AUTO PAUSED with Command: stop. No motion was commanded.
+  [x] Capture a paused synchronized RGB/depth pair (27.2 ms delta); registered
+      coverage was 58.87% overall and 83.15% in the upper region. The current
+      doorway/cabinet boundaries showed no obvious opposing inward contraction.
   [ ] AUTO PAUSED, capture synchronized RGB/depth with matte edges near the
       left, centre, and right at more than one distance. Fit x/y scales first;
       use offsets only if a consistent residual translation remains.

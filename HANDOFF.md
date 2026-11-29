@@ -1,6 +1,6 @@
 # JetHexa Room Mapper - Agent Handoff
 
-## Registered-depth centre-scale candidate; robot validation pending - 2026-11-25
+## Registered-depth centre-scale correction deployed; motion validation pending - 2026-11-29
 
 The operator clarified that the CUDA overlay contracts toward the image centre:
 lower-left geometry is high/right and lower-right geometry is high/left. This
@@ -16,10 +16,22 @@ The shared registered stream is corrected before the overlay, semantic lookup,
 and fused planner consume it. Native collision depth remains unchanged. Host
 tests include the opposing-corner geometry regression and exact recovery of a
 synthetic scale/offset fit. `tools/fit_registered_depth_alignment.py` converts
-measured pixel pairs into bounded launch values and reports fit RMSE. The robot
-is unavailable, so CUDA compilation, robot-native tests, paused synchronized
-near/centre/far edge fitting, labeled low-obstacle planner alignment, and
-supervised motion are pending. Keep autonomy paused for all calibration work.
+measured pixel pairs into bounded launch values and reports fit RMSE.
+
+Commit `211f8f6` is deployed. All 308 host and robot-native tests pass, the CUDA
+package builds with the target's known clock-skew warnings, and runtime hashes
+match after accounting for Windows line endings. Before deployment the native
+depth stream was healthy near 15.6 Hz, ruling out a dead sensor or USB dropout.
+A paused synchronized capture paired RGB and corrected registered depth within
+27.2 ms; registered coverage was 58.87% overall and 83.15% in the upper region.
+The live overlay closely followed the current doorway and cabinet boundaries
+without the reported opposing inward contraction. One mapper is `AUTO PAUSED`
+with `Command: stop`, Hector and CUDA registration are the only production
+mapping stack, and no motion was commanded.
+
+Multi-distance near/centre/far correspondence fitting, a labeled low-obstacle
+fused-map check, and supervised motion remain pending. Keep autonomy paused for
+all calibration work and do not describe 1.05 as a complete safety guarantee.
 
 ## Registered-depth alignment deployed; labeled map check pending - 2026-11-23
 

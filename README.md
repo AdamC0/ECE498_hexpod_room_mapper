@@ -1,6 +1,6 @@
 # JetHexa Room Mapper
 
-## Registered-depth centre-scale candidate
+## Registered-depth centre-scale correction deployed
 
 The latest operator evidence shows a position-dependent inward error rather
 than a uniform offset: lower-left depth is high/right and lower-right depth is
@@ -9,10 +9,20 @@ optical centre with provisional `pixel_scale_x=1.05` and
 `pixel_scale_y=1.05`; the former `-12/+10` translation defaults are zeroed.
 This shared correction affects the dashboard overlay, semantic depth lookup,
 and fused planner geometry while leaving native collision depth unchanged.
-The robot is unavailable, so treat 1.05 as a host-tested starting value. Before
-motion, fit it from timestamp-matched stationary edges across both sides and
-multiple depths, then validate a labeled low obstacle against the fused map.
-Use `tools/fit_registered_depth_alignment.py` to fit x/y scale and any residual
+Commit `211f8f6` is deployed on PT. All 308 host and robot-native tests pass,
+and the CUDA package builds successfully with the target's existing clock-skew
+warnings. Native depth remained near 15.6 Hz before deployment. A paused
+timestamp-matched capture under the corrected registrar paired RGB and depth
+within 27.2 ms and measured 58.87% valid registered coverage overall and
+83.15% in the upper region. The live overlay closely followed the current
+doorway and cabinet boundaries without the reported opposing inward error.
+Exactly one mapper is `AUTO PAUSED` with `Command: stop`, one Hector stack and
+one CUDA registrar are active, and no motion was commanded.
+
+Treat 1.05 as deployed scene evidence, not completed safety calibration. Before
+motion, fit timestamp-matched stationary edges across both sides and multiple
+depths, then validate a labeled low obstacle against the fused map. Use
+`tools/fit_registered_depth_alignment.py` to fit x/y scale and any residual
 offset from those measured pixel pairs and report the fit RMSE.
 
 ## Registered-depth pixel alignment
