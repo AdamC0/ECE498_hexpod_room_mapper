@@ -23,7 +23,10 @@ The target package builds, all 308 host and robot-native tests pass, and a
 Median CUDA end-to-end time was 3.15 ms and kernel time 2.15 ms. Paused
 synchronized captures verified alignment at far-left and intermediate box
 positions and removal of the expansion grid. Native collision depth is
-unchanged. Commit/deployment restart verification is pending below; labeled
+unchanged. Commit `a08be60` is deployed. The safe launcher restored exactly one
+mapper `AUTO PAUSED` with `Command: stop`, one CUDA registrar, and Hector as the
+only SLAM stack. A 23.7 ms post-launch pair retained the aligned intermediate
+box and clean fill with 76.2% valid coverage; no motion was commanded. Labeled
 right-side, multi-distance, fused-map, and supervised-motion checks remain.
 Depth still cannot guarantee reflective, transparent, out-of-view, or invalid
 geometry.

@@ -22,7 +22,9 @@ REGISTERED-DEPTH RADIAL ALIGNMENT (CANDIDATE STATIONARY VALIDATION PASSED):
   [x] Build on PT; pass all 308 host and robot-native tests.
   [x] Benchmark 10 frames: CPU/CUDA IoU 1.0, median/p95 error 0 mm; CUDA median
       end-to-end 3.15 ms and kernel 2.15 ms.
-  [ ] Commit and safe-launch one CUDA registrar and one mapper AUTO PAUSED/stop.
+  [x] Deploy commit a08be60 and safe-launch one CUDA registrar and one mapper
+      AUTO PAUSED/stop. A 23.7 ms post-launch pair retained alignment and clean
+      fill with 76.2% coverage; no motion was commanded.
   [ ] Validate the box at a labeled right-side position and multiple distances.
   [ ] Recheck a labeled low obstacle against fused-map cells before any motion.
 

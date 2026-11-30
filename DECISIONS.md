@@ -2704,3 +2704,10 @@ robot-native tests pass. A 10-frame benchmark had exact CPU/CUDA parity (IoU
 kernel-only. Native collision depth is unchanged. This is stationary candidate
 evidence; committed deployment, right-side/multi-distance alignment, labeled
 fused-map behavior, and supervised motion remain pending.
+
+Commit `a08be60` is deployed. The safe launcher preserved Hector and restored
+one CUDA registrar and exactly one mapper `AUTO PAUSED` with `Command: stop`.
+A post-launch synchronized pair was within 23.7 ms, retained the aligned
+intermediate box and clean fill, and measured 76.2% valid registered coverage.
+No motion was commanded. Right-side/multi-distance, fused-map, and supervised
+motion validation remain pending.

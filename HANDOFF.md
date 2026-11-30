@@ -24,11 +24,14 @@ clock-skew warnings; all 308 host and robot-native tests pass. A 10-frame
 benchmark produced exact CPU/CUDA output (IoU 1.0, median/p95 error 0 mm), with
 3.15 ms median CUDA end-to-end and 2.15 ms kernel time.
 
-Native collision depth and its 0.60 m stop remain unchanged. The mapper is
-stopped during candidate validation. Commit, safe-launch deployment, a labeled
-right-side/multi-distance check, fused-map validation, and supervised motion
-remain pending. The earlier 1.05 and unit-scale entries are superseded history,
-not valid fixes.
+Native collision depth and its 0.60 m stop remain unchanged. Commit `a08be60`
+is deployed. The safe launcher preserved Hector and restored one CUDA registrar
+and exactly one mapper `AUTO PAUSED` with `Command: stop`. A post-launch pair
+was synchronized within 23.7 ms, retained the aligned intermediate box and
+clean fill, and had 76.2% valid registered coverage. No motion was commanded.
+A labeled right-side/multi-distance check, fused-map validation, and supervised
+motion remain pending. The earlier 1.05 and unit-scale entries are superseded
+history, not valid fixes.
 
 ## Registered-depth alignment deployed; labeled map check pending - 2026-11-23
 
