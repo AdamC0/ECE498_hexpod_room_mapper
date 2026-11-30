@@ -2723,7 +2723,8 @@ the repository-managed `tools/hw_wifi_priority.py` as its `ExecStart`. The
 manager reads a root-only credential file, tries `Iphone` first and the prior
 station second, then starts the unchanged `HW-66224371` hotspot if both bounded
 attempts fail. Passwords remain only in `/etc/Hiwonder` and are excluded from
-the public repository. The deployed script compiles and its two-profile
-configuration validates, and all 310 host tests pass. Networking was not restarted during deployment, so
-the live SSH path stayed intact; ordered connection and hotspot behavior remain
-to be verified at the next controlled reboot or service restart.
+the public repository. The deployed script compiles, its two-profile
+configuration validates, and all 310 host and robot-native tests pass.
+Networking was not restarted during deployment, so the live SSH path stayed
+intact; ordered connection and hotspot behavior remain to be verified at the
+next controlled reboot or service restart.

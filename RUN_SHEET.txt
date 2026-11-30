@@ -555,6 +555,11 @@ ROLLING ENDPOINT OBJECT CONFIRMATION (DEPLOYED; LABELED CHECK PENDING):
       Queue: 31 captured / 30 processed / 0 replaced; 0.31 s inference. No motion.
 
 STARTUP AFTER A ROBOT REBOOT:
+  Boot Wi-Fi order is Iphone, then the previously configured GJARIFLAPTOP,
+  then fallback hotspot HW-66224371. The root-only station credentials live in
+  /etc/Hiwonder/hw_wifi_priority.yaml and must not be copied into the repository.
+  The ordered network and hotspot paths still need a controlled reboot check.
+
   Battery source is /voltage (std_msgs/Float32), 9.8 V empty / 12.6 V full.
   Audible battery_low_alarm launch includes are disabled in both controller
   variants; retain /voltage and the website's visual low-battery warning.

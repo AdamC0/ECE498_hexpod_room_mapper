@@ -10,8 +10,9 @@ attempt, it preserves the vendor `create_ap` fallback and starts
 `HW-66224371`. The credential file is root-readable on the robot and is not
 stored in this public repository. The service override and configuration were
 syntax/configuration checked without restarting networking, so the current SSH
-session was not disrupted. All 310 host tests pass. The ordered behavior still needs a reboot or
-controlled service-restart check with the expected networks present/absent.
+session was not disrupted. All 310 host and robot-native tests pass. The
+ordered behavior still needs a reboot or controlled service-restart check with
+the expected networks present/absent.
 
 ## Registered-depth radial alignment candidate validated while stationary - 2026-11-29
 
