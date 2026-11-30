@@ -1,5 +1,18 @@
 # JetHexa Room Mapper - Agent Handoff
 
+## Boot Wi-Fi priority installed - 2026-11-30
+
+The robot's enabled `hw_wifi.service` now runs
+`tools/hw_wifi_priority.py`. At boot it tries the station profiles in
+`/etc/Hiwonder/hw_wifi_priority.yaml` in order: `Iphone` first, then the
+previously configured `GJARIFLAPTOP`. If neither connects within its bounded
+attempt, it preserves the vendor `create_ap` fallback and starts
+`HW-66224371`. The credential file is root-readable on the robot and is not
+stored in this public repository. The service override and configuration were
+syntax/configuration checked without restarting networking, so the current SSH
+session was not disrupted. All 310 host tests pass. The ordered behavior still needs a reboot or
+controlled service-restart check with the expected networks present/absent.
+
 ## Registered-depth radial alignment candidate validated while stationary - 2026-11-29
 
 The operator moved the same box farther left and disproved the deployed unit-

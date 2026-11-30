@@ -1,5 +1,15 @@
 # JetHexa Room Mapper
 
+## Boot Wi-Fi priority
+
+The deployed robot uses `tools/hw_wifi_priority.py` from its existing
+`hw_wifi.service`. It reads an ordered, robot-only credential file at
+`/etc/Hiwonder/hw_wifi_priority.yaml`, tries each station for a bounded time,
+and then starts the vendor `create_ap` hotspot if none connects. Credentials
+must never be committed to this repository. As deployed on 2026-11-30, the
+preferred station is `Iphone`, the prior station is second, and the existing
+`HW-66224371` hotspot remains the last fallback.
+
 ## Registered-depth radial alignment correction
 
 The operator moved the same brown box from the image centre to the far left and

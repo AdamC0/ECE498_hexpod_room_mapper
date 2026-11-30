@@ -2711,3 +2711,19 @@ A post-launch synchronized pair was within 23.7 ms, retained the aligned
 intermediate box and clean fill, and measured 76.2% valid registered coverage.
 No motion was commanded. Right-side/multi-distance, fused-map, and supervised
 motion validation remain pending.
+
+## Add ordered boot Wi-Fi with hotspot fallback - 2026-11-30
+
+The vendor `hw_wifi.service` supported only one station profile before falling
+back to `create_ap`. The robot was connected to `GJARIFLAPTOP`, while the new
+preferred network is `Iphone`.
+
+Chosen: retain the enabled vendor service and hotspot implementation, but use
+the repository-managed `tools/hw_wifi_priority.py` as its `ExecStart`. The
+manager reads a root-only credential file, tries `Iphone` first and the prior
+station second, then starts the unchanged `HW-66224371` hotspot if both bounded
+attempts fail. Passwords remain only in `/etc/Hiwonder` and are excluded from
+the public repository. The deployed script compiles and its two-profile
+configuration validates, and all 310 host tests pass. Networking was not restarted during deployment, so
+the live SSH path stayed intact; ordered connection and hotspot behavior remain
+to be verified at the next controlled reboot or service restart.
