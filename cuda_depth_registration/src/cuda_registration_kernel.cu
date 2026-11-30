@@ -80,26 +80,44 @@ __global__ void packAndFillDepthKernel(const unsigned int* z_buffer,
     return;
   }
 
-  // Fill only one-pixel holes inside a coherent surface. Two agreeing
-  // four-neighbours are required, and the nearer value wins so filling cannot
-  // replace a foreground edge with farther background depth.
+  // Fill only small holes inside a coherent surface. Focal expansion can make
+  // a missing row and column intersect, leaving no raw sample in the immediate
+  // 8-neighbour ring even though the final one-pass output looks like a single
+  // hole. Inspect a two-pixel radius, require a coherent nearest cluster, and
+  // keep its nearer value so filling cannot weaken a foreground.
   const int x = static_cast<int>(index % width);
   const int y = static_cast<int>(index / width);
   unsigned int minimum = UINT_MAX;
-  unsigned int maximum = 0;
-  int neighbours = 0;
-  const int offsets[4] = {-1, 1, -width, width};
-  const bool allowed[4] = {x > 0, x + 1 < width, y > 0, y + 1 < height};
+  constexpr int fill_radius = 2;
 #pragma unroll
-  for (int offset_index = 0; offset_index < 4; ++offset_index) {
-    if (!allowed[offset_index]) continue;
-    const unsigned int neighbour = z_buffer[index + offsets[offset_index]];
-    if (neighbour == UINT_MAX) continue;
-    minimum = min(minimum, neighbour);
-    maximum = max(maximum, neighbour);
-    ++neighbours;
+  for (int dy = -fill_radius; dy <= fill_radius; ++dy) {
+#pragma unroll
+    for (int dx = -fill_radius; dx <= fill_radius; ++dx) {
+      if ((dx == 0 && dy == 0) || x + dx < 0 || x + dx >= width ||
+          y + dy < 0 || y + dy >= height) continue;
+      const unsigned int neighbour =
+          z_buffer[(y + dy) * width + (x + dx)];
+      if (neighbour == UINT_MAX) continue;
+      minimum = min(minimum, neighbour);
+    }
   }
-  output[index] = (neighbours >= 2 && maximum - minimum <= max_delta_mm)
+  int agreeing_neighbours = 0;
+  if (minimum != UINT_MAX) {
+#pragma unroll
+    for (int dy = -fill_radius; dy <= fill_radius; ++dy) {
+#pragma unroll
+      for (int dx = -fill_radius; dx <= fill_radius; ++dx) {
+        if ((dx == 0 && dy == 0) || x + dx < 0 || x + dx >= width ||
+            y + dy < 0 || y + dy >= height) continue;
+        const unsigned int neighbour =
+            z_buffer[(y + dy) * width + (x + dx)];
+        if (neighbour != UINT_MAX && neighbour - minimum <= max_delta_mm) {
+          ++agreeing_neighbours;
+        }
+      }
+    }
+  }
+  output[index] = (agreeing_neighbours >= 2)
                       ? static_cast<std::uint16_t>(minimum)
                       : 0;
 }

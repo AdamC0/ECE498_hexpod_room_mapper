@@ -2676,3 +2676,31 @@ one CUDA registrar and exactly one mapper in `AUTO PAUSED` with `Command: stop`.
 The effective published matrix has `fy=383.57` and `cy=231.11`; a post-launch
 pair was synchronized within 4.1 ms and retained the corrected brown-box
 alignment. No motion was commanded.
+
+## Fit registered-depth focal scale from two box positions - 2026-11-29
+
+The operator moved the box farther left and showed that the unit-scale virtual
+camera above only worked near the original position. A synchronized 12.1 ms
+capture measured the far-left box near RGB x=99 but depth x=145; the prior
+centre placement was approximately RGB x=311 and depth x=318. The displacement
+therefore grows away from the centre and reverses direction across it. The RGB
+box height was also about 100 pixels while registered depth covered about 70.
+
+Chosen candidate: retain the depth-intrinsic virtual projection and factory
+extrinsic, then apply a two-position affine focal fit: `sx=1.225`, `sy=1.423`,
+`ox=-10.0`, and `oy=-5.5`. This is a spatial scaling about the fitted centre,
+not a constant translation. It aligned a 9.1 ms far-left capture and a later
+intermediate placement.
+
+Forward expansion initially left a regular grid of projection holes. Chosen:
+for an empty output pixel, inspect raw projected samples within two pixels and
+fill only if at least two are within 50 mm of the nearest sample. Selecting the
+nearest coherent cluster prevents farther background from weakening foreground.
+The CPU reference implements the identical rule.
+
+The target package builds with known clock-skew warnings and all 308 host and
+robot-native tests pass. A 10-frame benchmark had exact CPU/CUDA parity (IoU
+1.0, median/p95 error 0 mm); CUDA medians were 3.15 ms end-to-end and 2.15 ms
+kernel-only. Native collision depth is unchanged. This is stationary candidate
+evidence; committed deployment, right-side/multi-distance alignment, labeled
+fused-map behavior, and supervised motion remain pending.

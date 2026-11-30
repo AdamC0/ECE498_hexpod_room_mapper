@@ -7,29 +7,27 @@ ROBOT:
   Web: http://192.168.137.223:8000
   Never store the SSH password in project files.
 
-REGISTERED-DEPTH PIXEL-LAYOUT CORRECTION (STATIONARY VALIDATION PASSED):
-  [x] Reject the deployed 1.05 centre-scale candidate: the operator's brown-box
-      overlay still showed the depth rectangle above and right of RGB.
-  [x] Confirm native depth remains healthy near 15.6 Hz and leave motion stopped.
-  [x] Capture the driver's hardware-registered reference. It aligns the brown
-      box and is effectively the native 640x480 pixel layout (0.929 valid-mask
-      IoU, approximately zero phase shift, 1 mm median joint-pixel error).
-  [x] Identify the incompatible calibration: RGB advertises cy=179.98 while the
-      live RGB/native correspondence uses the depth layout near cy=231.11.
-  [x] Keep the factory depth-to-RGB extrinsic, but default CUDA projection to
-      depth intrinsics with 1.0 scales and zero offsets. Retain explicit RGB
-      intrinsics only as a diagnostic rollback.
-  [x] Build on PT and pass all 308 host and robot-native tests.
-  [x] Capture a 14.8 ms synchronized candidate pair; verify the red return lands
-      on the brown box and matches the driver hardware-registration reference.
-  [x] Deploy commit 93d0413 and verify one CUDA registrar and one mapper in
-      AUTO PAUSED/Command: stop, with Hector as the only SLAM stack. A 4.1 ms
-      post-launch pair retained the corrected box alignment; no motion occurred.
-  [ ] Recheck labeled objects across the frame and at multiple distances.
+REGISTERED-DEPTH RADIAL ALIGNMENT (CANDIDATE STATIONARY VALIDATION PASSED):
+  [x] Reject the deployed unit-scale correction after the moved far-left box
+      again appeared up/right of RGB.
+  [x] Measure position dependence from synchronized captures: centre placement
+      depth/RGB x=318/311; far-left placement x=145/99; depth height about 70 px
+      versus about 100 px in RGB.
+  [x] Fit and apply sx=1.225, sy=1.423, ox=-10.0, oy=-5.5 about the live depth
+      pixel layout while retaining the factory depth-to-RGB extrinsic.
+  [x] Verify a 9.1 ms far-left pair and a later intermediate placement align,
+      demonstrating position-dependent interpolation rather than translation.
+  [x] Remove the focal-expansion sampling grid with a two-pixel coherent raw
+      fill: require two samples within 50 mm of the nearest return.
+  [x] Build on PT; pass all 308 host and robot-native tests.
+  [x] Benchmark 10 frames: CPU/CUDA IoU 1.0, median/p95 error 0 mm; CUDA median
+      end-to-end 3.15 ms and kernel 2.15 ms.
+  [ ] Commit and safe-launch one CUDA registrar and one mapper AUTO PAUSED/stop.
+  [ ] Validate the box at a labeled right-side position and multiple distances.
   [ ] Recheck a labeled low obstacle against fused-map cells before any motion.
 
-  NOTE: The former 1.05 centre-scale checklist is superseded. Its broad scene
-  inspection missed the operator's labeled foreground failure.
+  NOTE: Both the 1.05 RGB-centre scale and unit-scale virtual-camera attempts
+  are superseded. Each passed only a single placement and missed the radial fit.
 
 REGISTERED-DEPTH PIXEL ALIGNMENT (DEPLOYED; LABELED MAP CHECK PENDING):
   [x] Capture timestamp-matched RGB/CUDA depth while paused (11.1 ms delta).

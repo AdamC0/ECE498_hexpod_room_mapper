@@ -12,18 +12,21 @@ from `/camera/get_camera_params` and uses a CUDA `atomicMin` z-buffer so the
 nearest surface wins when multiple depth pixels project to one output pixel.
 Output keeps the native depth timestamp, uses the RGB optical frame, and is
 published as `16UC1` millimetres with matching effective camera information.
-One-pixel projection holes are filled only when at least two four-neighbours
-agree within 50 mm; the nearer value wins to avoid weakening foreground depth.
+Small projection holes are filled only when at least two raw samples within a
+two-pixel radius agree within 50 mm of the nearest sample. The nearest coherent
+cluster wins, so farther background cannot weaken a foreground edge. The wider
+raw-sample window handles intersections of empty rows and columns introduced by
+focal expansion.
 PT's raw 640x480 UVC RGB image does not follow its advertised RGB calibration
-layout: `cy` is reported near 180 although synchronized native depth, driver
-hardware registration, and RGB correspondences use the depth layout near 231.
-Projecting through the advertised RGB matrix caused the nonlinear inward error
-and moved low objects more than 50 pixels upward. Production therefore retains
-the factory depth-to-RGB extrinsic but projects into a virtual camera using the
-live depth intrinsics. `projection_intrinsics=depth`, unit scales, and zero
-offsets are the defaults; `projection_intrinsics=rgb` remains available for
-diagnosis. Because this correction occurs before publication, the overlay,
-object-depth association, and planner projection consume the same geometry.
+layout. Production retains the factory depth-to-RGB extrinsic and projects into
+a virtual camera based on the live depth intrinsics. Two placements of the same
+box then fit the remaining radial contraction: depth/RGB x centres were 318/311
+near centre and 145/99 at far left, while registered height was roughly 70 px
+versus 100 px in RGB. Defaults are therefore `projection_intrinsics=depth`,
+`pixel_scale_x=1.225`, `pixel_scale_y=1.423`, `pixel_offset_x=-10.0`, and
+`pixel_offset_y=-5.5`. `projection_intrinsics=rgb` remains diagnostic rollback.
+Because correction occurs before publication, the overlay, object-depth
+association, and planner projection consume the same geometry.
 
 Record at least four corresponding edge pixels spanning both sides and the
 upper/lower image in JSON, using the RGB `CameraInfo` principal point:

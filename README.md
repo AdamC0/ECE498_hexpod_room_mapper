@@ -1,33 +1,35 @@
 # JetHexa Room Mapper
 
-## Registered-depth pixel-layout correction
+## Registered-depth radial alignment correction
 
-The operator's brown-box check proved that the deployed 1.05 centre-scale
-candidate was still wrong: it placed the depth rectangle above and right of
-the RGB object. Paused diagnostics found the cause in the calibration model,
-not sensor health or dashboard timing. The 640x480 RGB `CameraInfo` advertises
-`cy` near 180, while synchronized native depth, the driver's hardware-registered
-reference, and the live RGB image all share a pixel layout near the depth
-camera's `cy` of 231. Reprojection through the advertised RGB matrix therefore
-pulled lower geometry upward and toward its incorrect centre.
+The operator moved the same brown box from the image centre to the far left and
+proved that the unit-scale pixel-layout correction was also incomplete. At the
+centre, depth x=318 corresponded to RGB x=311; at the far-left placement, depth
+x=145 corresponded to RGB x=99. The increasing inward displacement is a focal-
+scale error about the camera centre, not a uniform shift. The box height also
+measured about 70 registered-depth pixels versus about 100 RGB pixels.
 
-The CUDA registrar now transforms points with the factory depth-to-RGB
-extrinsic but projects them through the live depth pixel layout by default.
-Production scales are 1.0 and offsets are zero. This preserves the small,
-depth-dependent baseline correction without imposing the incompatible RGB
-crop. A synchronized 14.8 ms candidate capture placed the red depth return on
-the brown box and matched the driver's hardware-registration reference. The
-target CUDA package builds and all 308 host and robot-native tests pass. Native
-collision depth remains independent and unchanged. This is stationary scene
-evidence; labeled fused-map and supervised motion checks remain pending, and
-reflective, transparent, out-of-view, or invalid geometry is still not
-guaranteed detectable. Commit `93d0413` is deployed. A post-launch synchronized
-pair was within 4.1 ms and retained the corrected box alignment. Exactly one
-mapper is `AUTO PAUSED` with `Command: stop`, with one CUDA registrar and Hector
-as the only SLAM stack; no motion was commanded.
+The CUDA registrar now keeps the depth-based virtual projection and factory
+depth-to-RGB extrinsic, then applies the two-position fit:
+`pixel_scale_x=1.225`, `pixel_scale_y=1.423`, `pixel_offset_x=-10.0`, and
+`pixel_offset_y=-5.5`. This maps both measured placements and a later
+intermediate placement. Focal expansion initially exposed a regular sampling
+grid, so the coherent hole fill now checks a two-pixel raw neighborhood and
+fills only when at least two samples agree within 50 mm of the nearest return.
+Farther background cannot replace nearer foreground.
 
-The 1.05 centre-scale deployment described below is superseded by this finding
-and must not be reported as a completed fix.
+The target package builds, all 308 host and robot-native tests pass, and a
+10-frame CPU/CUDA benchmark remained exact (IoU 1.0; median/p95 error 0 mm).
+Median CUDA end-to-end time was 3.15 ms and kernel time 2.15 ms. Paused
+synchronized captures verified alignment at far-left and intermediate box
+positions and removal of the expansion grid. Native collision depth is
+unchanged. Commit/deployment restart verification is pending below; labeled
+right-side, multi-distance, fused-map, and supervised-motion checks remain.
+Depth still cannot guarantee reflective, transparent, out-of-view, or invalid
+geometry.
+
+The earlier 1.05 and unit-scale deployments below are superseded and must not
+be reported as completed fixes.
 
 ## Registered-depth pixel alignment
 

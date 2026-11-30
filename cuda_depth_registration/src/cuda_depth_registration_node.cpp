@@ -35,10 +35,10 @@ class RegistrationNode {
     private_node_.param<std::string>("projection_intrinsics", projection_intrinsics_,
                                      "depth");
     private_node_.param("max_depth_metres", max_depth_metres_, 8.0f);
-    private_node_.param("pixel_scale_x", pixel_scale_x_, 1.0f);
-    private_node_.param("pixel_scale_y", pixel_scale_y_, 1.0f);
-    private_node_.param("pixel_offset_x", pixel_offset_x_, 0.0f);
-    private_node_.param("pixel_offset_y", pixel_offset_y_, 0.0f);
+    private_node_.param("pixel_scale_x", pixel_scale_x_, 1.225f);
+    private_node_.param("pixel_scale_y", pixel_scale_y_, 1.423f);
+    private_node_.param("pixel_offset_x", pixel_offset_x_, -10.0f);
+    private_node_.param("pixel_offset_y", pixel_offset_y_, -5.5f);
     int hole_fill_delta = 50;
     private_node_.param("hole_fill_max_delta_mm", hole_fill_delta, 50);
     if (max_depth_metres_ <= 0.0f || max_depth_metres_ > 20.0f) {
@@ -50,9 +50,9 @@ class RegistrationNode {
     if (std::abs(pixel_offset_x_) > 80.0f || std::abs(pixel_offset_y_) > 80.0f) {
       throw std::runtime_error("pixel offsets must be within 80 pixels");
     }
-    if (pixel_scale_x_ < 0.8f || pixel_scale_x_ > 1.2f ||
-        pixel_scale_y_ < 0.8f || pixel_scale_y_ > 1.2f) {
-      throw std::runtime_error("pixel scales must be within [0.8, 1.2]");
+    if (pixel_scale_x_ < 0.7f || pixel_scale_x_ > 1.6f ||
+        pixel_scale_y_ < 0.7f || pixel_scale_y_ > 1.6f) {
+      throw std::runtime_error("pixel scales must be within [0.7, 1.6]");
     }
     if (projection_intrinsics_ != "depth" && projection_intrinsics_ != "rgb") {
       throw std::runtime_error("projection_intrinsics must be depth or rgb");
@@ -235,10 +235,10 @@ class RegistrationNode {
   std::string calibration_service_;
   std::string projection_intrinsics_ = "depth";
   float max_depth_metres_ = 8.0f;
-  float pixel_scale_x_ = 1.0f;
-  float pixel_scale_y_ = 1.0f;
-  float pixel_offset_x_ = 0.0f;
-  float pixel_offset_y_ = 0.0f;
+  float pixel_scale_x_ = 1.225f;
+  float pixel_scale_y_ = 1.423f;
+  float pixel_offset_x_ = -10.0f;
+  float pixel_offset_y_ = -5.5f;
   unsigned int hole_fill_max_delta_mm_ = 50;
   std::mutex info_mutex_;
   sensor_msgs::CameraInfo depth_info_;

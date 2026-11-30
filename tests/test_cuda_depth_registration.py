@@ -36,10 +36,10 @@ class CudaDepthRegistrationTests(unittest.TestCase):
         args = {item.attrib['name']: item.attrib.get('default')
                 for item in root.findall('arg')}
         self.assertEqual(args['projection_intrinsics'], 'depth')
-        self.assertEqual(args['pixel_scale_x'], '1.0')
-        self.assertEqual(args['pixel_scale_y'], '1.0')
-        self.assertEqual(args['pixel_offset_x'], '0.0')
-        self.assertEqual(args['pixel_offset_y'], '0.0')
+        self.assertEqual(args['pixel_scale_x'], '1.225')
+        self.assertEqual(args['pixel_scale_y'], '1.423')
+        self.assertEqual(args['pixel_offset_x'], '-10.0')
+        self.assertEqual(args['pixel_offset_y'], '-5.5')
         params = {item.attrib['name']: item.attrib.get('value')
                   for item in root.find('node').findall('param')}
         self.assertEqual(params['pixel_scale_x'], '$(arg pixel_scale_x)')
@@ -49,18 +49,23 @@ class CudaDepthRegistrationTests(unittest.TestCase):
         self.assertEqual(params['projection_intrinsics'],
                          '$(arg projection_intrinsics)')
 
-        # PT's advertised RGB cy is about 180 for a 640x480 UVC image, while
-        # synchronized vendor/native evidence retains the depth layout near
-        # cy=231. Reprojecting through the advertised RGB matrix pulls a low
-        # object roughly 50-60 pixels upward; the virtual depth layout does not.
-        depth_fy, depth_cy = 383.57, 231.11
-        rgb_fy, rgb_cy = 359.54, 179.98
-        source_v = 320.0
-        normalized_y = (source_v - depth_cy) / depth_fy
-        bad_rgb_v = rgb_fy * normalized_y + rgb_cy
-        virtual_depth_v = depth_fy * normalized_y + depth_cy
-        self.assertLess(bad_rgb_v, source_v - 50.0)
-        self.assertAlmostEqual(virtual_depth_v, source_v)
+        # Two stationary placements of the same box expose a radial contraction:
+        # near image centre, depth x=318 maps to RGB x=311; at far left, depth
+        # x=145 maps to RGB x=99. Scaling the live depth layout about the fitted
+        # centre handles both, unlike a constant translation or the unit-scale
+        # one-scene correction.
+        depth_cx, depth_cy = 305.16098, 231.10950
+        sx, sy = float(args['pixel_scale_x']), float(args['pixel_scale_y'])
+        ox, oy = float(args['pixel_offset_x']), float(args['pixel_offset_y'])
+        project = lambda u, v: (
+            sx * (u - depth_cx) + depth_cx + ox,
+            sy * (v - depth_cy) + depth_cy + oy)
+        centre_box = project(318.0, 295.0)
+        left_box = project(145.0, 302.0)
+        self.assertAlmostEqual(centre_box[0], 310.9, delta=1.0)
+        self.assertAlmostEqual(left_box[0], 99.0, delta=1.0)
+        self.assertGreater(centre_box[1], 295.0)
+        self.assertGreater(left_box[1], 302.0)
 
     def test_kernel_uses_z_buffer_and_factory_extrinsic_inverse(self):
         source = (self.root / 'src' / 'cuda_registration_kernel.cu').read_text(
@@ -69,8 +74,9 @@ class CudaDepthRegistrationTests(unittest.TestCase):
         self.assertIn('R^T * (p_left - t)', source)
         self.assertIn('right_to_left_translation', source)
         self.assertIn('cudaEventElapsedTime', source)
-        self.assertIn('neighbours >= 2', source)
-        self.assertIn('maximum - minimum <= max_delta_mm', source)
+        self.assertIn('agreeing_neighbours >= 2', source)
+        self.assertIn('neighbour - minimum <= max_delta_mm', source)
+        self.assertIn('constexpr int fill_radius = 2', source)
 
     def test_node_preserves_stamp_and_uses_rgb_frame_and_calibration(self):
         source = (self.root / 'src' /

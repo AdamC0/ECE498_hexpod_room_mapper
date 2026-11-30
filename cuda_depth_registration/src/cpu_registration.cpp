@@ -81,21 +81,34 @@ bool CpuRegistrar::registerDepth(const std::uint16_t* input,
         continue;
       }
       unsigned int minimum = UINT_MAX;
-      unsigned int maximum = 0;
-      int neighbours = 0;
-      const int offsets[4] = {-1, 1, -output_width, output_width};
-      const bool allowed[4] = {
-          x > 0, x + 1 < output_width, y > 0, y + 1 < output_height};
-      for (int offset_index = 0; offset_index < 4; ++offset_index) {
-        if (!allowed[offset_index]) continue;
-        const unsigned int neighbour = z_buffer_[index + offsets[offset_index]];
-        if (neighbour == UINT_MAX) continue;
-        minimum = std::min(minimum, neighbour);
-        maximum = std::max(maximum, neighbour);
-        ++neighbours;
+      constexpr int fill_radius = 2;
+      for (int dy = -fill_radius; dy <= fill_radius; ++dy) {
+        for (int dx = -fill_radius; dx <= fill_radius; ++dx) {
+          if ((dx == 0 && dy == 0) || x + dx < 0 || x + dx >= output_width ||
+              y + dy < 0 || y + dy >= output_height) continue;
+          const unsigned int neighbour =
+              z_buffer_[(y + dy) * output_width + (x + dx)];
+          if (neighbour == UINT_MAX) continue;
+          minimum = std::min(minimum, neighbour);
+        }
       }
-      output[index] =
-          (neighbours >= 2 && maximum - minimum <= hole_fill_max_delta_mm)
+      int agreeing_neighbours = 0;
+      if (minimum != UINT_MAX) {
+        for (int dy = -fill_radius; dy <= fill_radius; ++dy) {
+          for (int dx = -fill_radius; dx <= fill_radius; ++dx) {
+            if ((dx == 0 && dy == 0) || x + dx < 0 ||
+                x + dx >= output_width || y + dy < 0 ||
+                y + dy >= output_height) continue;
+            const unsigned int neighbour =
+                z_buffer_[(y + dy) * output_width + (x + dx)];
+            if (neighbour != UINT_MAX &&
+                neighbour - minimum <= hole_fill_max_delta_mm) {
+              ++agreeing_neighbours;
+            }
+          }
+        }
+      }
+      output[index] = (agreeing_neighbours >= 2)
               ? static_cast<std::uint16_t>(minimum)
               : 0;
     }
