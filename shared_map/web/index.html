@@ -15,21 +15,7 @@
     <div class="connection" id="connection"><span class="dot"></span><span>Disconnected</span></div>
   </header>
   <main>
-    <section class="access panel" id="accessPanel">
-      <div>
-        <h2>Connect to the coordinator</h2>
-        <p>Enter the shared-map token. It stays in this browser tab and is never placed in the URL.</p>
-      </div>
-      <form id="tokenForm">
-        <label for="token">Shared-map token</label>
-        <div class="token-row">
-          <input id="token" type="password" autocomplete="off" spellcheck="false" required minlength="24">
-          <button type="submit">Connect</button>
-        </div>
-        <p class="form-error" id="formError" role="alert"></p>
-      </form>
-    </section>
-    <section class="dashboard hidden" id="dashboard">
+    <section class="dashboard" id="dashboard">
       <div class="summary-grid">
         <article class="metric panel"><span>Shared revision</span><strong id="revision">—</strong></article>
         <article class="metric panel"><span>Last fused</span><strong id="updated">—</strong></article>

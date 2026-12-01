@@ -18,15 +18,8 @@ main { width: min(1440px, 100%); margin: 0 auto; padding: clamp(1rem, 3vw, 2rem)
 .dot { width: .65rem; height: .65rem; border-radius: 50%; background: #70808a; }
 .connection.online .dot { background: #4ee0a0; box-shadow: 0 0 14px #4ee0a0; }
 .connection.online { color: #dffcef; border-color: #2f7258; }
-.access { display: grid; grid-template-columns: 1fr minmax(300px, 520px); gap: 2rem; padding: clamp(1.25rem, 4vw, 2.5rem); margin-top: 8vh; }
-.access p { margin-bottom: 0; color: #aabac1; line-height: 1.55; }
-label { display: block; margin-bottom: .5rem; font-weight: 700; }
-.token-row { display: flex; gap: .65rem; }
-input, button { font: inherit; }
-input { min-width: 0; flex: 1; padding: .8rem .9rem; color: #e8f0f2; background: #071016; border: 1px solid #3b535e; border-radius: 9px; }
-button { padding: .75rem 1rem; color: #061014; background: #67d6d0; border: 0; border-radius: 9px; font-weight: 800; cursor: pointer; }
+button { padding: .75rem 1rem; color: #061014; background: #67d6d0; border: 0; border-radius: 9px; font: inherit; font-weight: 800; cursor: pointer; }
 button:hover { background: #8be5e0; }
-.form-error { min-height: 1.4rem; padding-top: .55rem; color: #ff806f !important; }
 .hidden { display: none !important; }
 .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1rem; }
 .metric { padding: 1rem 1.15rem; }
@@ -59,7 +52,7 @@ button:hover { background: #8be5e0; }
 .safety-note p { margin: .35rem 0 0; color: #b1c2c8; font-size: .9rem; line-height: 1.45; }
 @media (max-width: 900px) {
   .summary-grid { grid-template-columns: repeat(2, 1fr); }
-  .workspace, .access { grid-template-columns: 1fr; }
+  .workspace { grid-template-columns: 1fr; }
   .map-viewport { min-height: 340px; height: 55vh; }
 }
 @media (max-width: 520px) {
@@ -67,6 +60,5 @@ button:hover { background: #8be5e0; }
   .connection { padding: .5rem; }
   .connection span:last-child { display: none; }
   .summary-grid { grid-template-columns: 1fr 1fr; }
-  .token-row { flex-direction: column; }
 }
 @media (prefers-reduced-motion: reduce) { .map-viewport img { transition: none; } }

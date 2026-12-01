@@ -1,6 +1,5 @@
 robot_id: jethexa_dashboard
 coordinator: http://172.20.10.12:8765
-token_file: /home/hiwonder/dashboard_shared/shared_map/config/shared_token
 map_topic: /map
 shared_topic: /shared_map
 status_topic: /shared_map/status

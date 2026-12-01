@@ -161,9 +161,6 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         print('%s - %s' % (self.address_string(), fmt % args), flush=True)
 
-    def _authorized(self):
-        return self.headers.get('X-Shared-Map-Token', '') == self.server.token
-
     def _json(self, status, value):
         body = json.dumps(value, separators=(',', ':')).encode('utf-8')
         self._bytes(status, body, 'application/json')
@@ -196,8 +193,6 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        if not self._authorized():
-            return self._json(403, {'error': 'forbidden'})
         if self.path != '/v1/map':
             return self._json(404, {'error': 'not found'})
         try:
@@ -221,8 +216,6 @@ class Handler(BaseHTTPRequestHandler):
             return self._ui('styles.css', 'text/css; charset=utf-8')
         if path == '/app.js':
             return self._ui('app.js', 'application/javascript; charset=utf-8')
-        if not self._authorized():
-            return self._json(403, {'error': 'forbidden'})
         if path == '/v1/status':
             return self._json(200, self.server.state.status())
         if path == '/v1/shared_map':
@@ -246,14 +239,9 @@ def main():
     args = parser.parse_args()
     with open(args.config, 'r') as stream:
         config = yaml.safe_load(stream)
-    with open(config['token_file'], 'r') as stream:
-        token = stream.read().strip()
-    if len(token) < 24:
-        raise ValueError('shared-map token is missing or too short')
     state = SharedState(config)
     server = ThreadingHTTPServer((config.get('bind', '0.0.0.0'), int(config.get('port', 8765))), Handler)
     server.state = state
-    server.token = token
     server.allowed_robots = set(config['allowed_robots'])
     server.max_request_bytes = int(config.get('max_request_bytes', 12000000))
     server.ui_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web')

@@ -31,10 +31,6 @@ class SharedMapAgent(object):
         self.latest_lock = threading.Lock()
         self.last_crc = None
         self.last_shared_revision = -1
-        with open(config['token_file'], 'r') as stream:
-            self.token = stream.read().strip()
-        if len(self.token) < 24:
-            raise ValueError('shared-map token is missing or too short')
         self.shared_pub = rospy.Publisher(config.get('shared_topic', '/shared_map'), OccupancyGrid,
                                           queue_size=1, latch=True)
         self.status_pub = rospy.Publisher(config.get('status_topic', '/shared_map/status'), String,
@@ -48,7 +44,7 @@ class SharedMapAgent(object):
 
     def _request(self, path, body=None):
         url = self.config['coordinator'].rstrip('/') + path
-        headers = {'X-Shared-Map-Token': self.token}
+        headers = {}
         if body is not None:
             headers['Content-Type'] = 'application/json'
         request = urllib2.Request(url, data=body, headers=headers)

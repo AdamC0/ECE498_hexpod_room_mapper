@@ -9,14 +9,13 @@ validated local-map-to-shared-map matrix is included in `/shared_map/status`.
 The safety-gated deployment does not alter either production TF tree.
 
 The same coordinator provides a read-only dashboard at
-`http://172.20.10.12:8765/`. Enter the token stored in
-`shared_map/config/shared_token`; the browser keeps it only in session storage.
-The dashboard displays fusion freshness, each robot's local revision and
-alignment state, and a zoomable cached occupancy-grid preview. It has no
-motion, goal, planner, reset, or map-editing controls. API and map-image
-requests remain token authenticated.
+`http://172.20.10.12:8765/`. The dashboard and map API are intentionally open
+to devices that can reach TCP 8765; no login or shared token is required. It
+displays fusion freshness, each robot's local revision and alignment state,
+and a zoomable cached occupancy-grid preview. It has no motion, goal, planner,
+reset, or map-editing controls.
 
-Robot 1 (`172.20.10.12`) hosts the authenticated coordinator on TCP 8765. Both
+Robot 1 (`172.20.10.12`) hosts the coordinator on TCP 8765. Both
 agents send only changed grids. Robot 1 is the global-frame anchor. Robot 2 is
 included only after automatic overlap registration passes the configured score,
 overlap, and ambiguity gates, or after a measured transform is entered in
@@ -46,8 +45,7 @@ Validation commands:
 
 ```bash
 python3 -m unittest discover -s shared_map/tests -v
-curl -H "X-Shared-Map-Token: $(cat shared_map/config/shared_token)" \
-  http://127.0.0.1:8765/v1/status
+curl http://127.0.0.1:8765/v1/status
 rostopic echo -n 1 /shared_map/status
 rostopic echo -n 1 /shared_map/info
 ```

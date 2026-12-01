@@ -18,14 +18,13 @@ production TF tree. No component publishes motion, goals, or safety state, and
 `/map` is never replaced.
 
 The coordinator also serves a read-only shared-map dashboard at
-`http://172.20.10.12:8765/`. It requires the existing shared-map token before
-showing API data, retains that token only for the browser tab, and exposes no
-motion or planner controls. It reports input freshness and alignment state so
-an excluded `unaligned` map cannot be mistaken for fused evidence.
+`http://172.20.10.12:8765/`. The dashboard and map API intentionally require no
+login or shared token and are available to devices that can reach TCP 8765. It
+exposes no motion or planner controls. It reports input freshness and alignment
+state so an excluded `unaligned` map cannot be mistaken for fused evidence.
 
 The Wi-Fi profiles, addresses, usernames, and passwords are outside this
-integration and must not be changed. The shared-map token is generated on the
-robots, mode 600, and is not stored in Git.
+integration and must not be changed.
 
 ## Services
 
@@ -104,10 +103,10 @@ available or issued.
 
 The read-only web dashboard was deployed at commit `1f71db7`. Eleven
 shared-map tests pass on the workstation and natively on both robots, including
-the public dashboard shell, authenticated status/map boundary, PNG rendering,
-and absence of web motion interfaces. The existing 310-test host-shim suite
-also passes. After restarting only the three shared-map services, the page and
-authenticated PNG endpoint returned HTTP 200. Both ROS masters received the
+the public dashboard shell, status/map endpoints, PNG rendering, and absence
+of web motion interfaces. The existing 310-test host-shim suite also passes.
+After restarting only the three shared-map services, the page and PNG endpoint
+returned HTTP 200. Both ROS masters received the
 same 513 x 513, 0.05 m `/shared_map`, while the original Robot 1 mapper and
 Robot 2 RTAB-Map processes remained running.
 

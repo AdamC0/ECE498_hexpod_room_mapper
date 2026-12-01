@@ -5,10 +5,9 @@ import time
 import unittest
 
 try:
-    from urllib.error import HTTPError
     from urllib.request import Request, urlopen
 except ImportError:
-    from urllib2 import HTTPError, Request, urlopen
+    from urllib2 import Request, urlopen
 
 import numpy as np
 
@@ -43,12 +42,11 @@ class CoordinatorTests(unittest.TestCase):
         self.assertIn(b'IHDR', preview)
         self.assertTrue(preview.endswith(b'IEND\xaeB`\x82'))
 
-    def test_web_ui_is_public_but_map_data_stays_authenticated(self):
+    def test_web_ui_and_map_status_are_public(self):
         config = {'anchor_robot': 'r1', 'allowed_robots': ['r1'], 'resolution': 0.05,
                   'max_cells': 100000, 'alignment': {'retry_period': 300.0}}
         server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         server.state = SharedState(config)
-        server.token = 'test-token-longer-than-twenty-four-characters'
         server.allowed_robots = {'r1'}
         server.max_request_bytes = 100000
         server.ui_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'web')
@@ -60,12 +58,7 @@ class CoordinatorTests(unittest.TestCase):
             page = urlopen(base + '/', timeout=2)
             self.assertEqual('text/html', page.headers.get_content_type())
             self.assertIn(b'Shared Map Monitor', page.read())
-            with self.assertRaises(HTTPError) as denied:
-                urlopen(base + '/v1/status', timeout=2)
-            self.assertEqual(403, denied.exception.code)
-            denied.exception.close()
-            request = Request(base + '/v1/status', headers={
-                'X-Shared-Map-Token': server.token})
+            request = Request(base + '/v1/status')
             self.assertEqual(200, urlopen(request, timeout=2).getcode())
         finally:
             server.shutdown()

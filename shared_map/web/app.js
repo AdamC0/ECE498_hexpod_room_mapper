@@ -1,11 +1,9 @@
-const state = { token: '', timer: null, zoom: 1, objectUrl: null, revision: -1 };
+const state = { timer: null, zoom: 1, objectUrl: null, revision: -1 };
 const $ = (id) => document.getElementById(id);
 
-function headers() { return { 'X-Shared-Map-Token': state.token }; }
-
 async function api(path, type = 'json') {
-  const response = await fetch(path, { headers: headers(), cache: 'no-store' });
-  if (!response.ok) throw new Error(response.status === 403 ? 'Token was not accepted.' : `Request failed (${response.status}).`);
+  const response = await fetch(path, { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Request failed (${response.status}).`);
   return type === 'blob' ? response.blob() : response.json();
 }
 
@@ -79,33 +77,14 @@ async function refresh() {
   } catch (error) {
     $('connection').classList.remove('online');
     $('connection').lastElementChild.textContent = 'Connection lost';
-    if (!state.timer) throw error;
+    console.error(error);
   }
 }
-
-$('tokenForm').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  $('formError').textContent = '';
-  state.token = $('token').value.trim();
-  try {
-    await refresh();
-    sessionStorage.setItem('sharedMapToken', state.token);
-    $('accessPanel').classList.add('hidden');
-    $('dashboard').classList.remove('hidden');
-    state.timer = window.setInterval(refresh, 3000);
-  } catch (error) {
-    state.token = '';
-    $('formError').textContent = error.message;
-  }
-});
 
 $('zoomIn').addEventListener('click', () => setZoom(state.zoom * 1.25));
 $('zoomOut').addEventListener('click', () => setZoom(state.zoom / 1.25));
 $('fitMap').addEventListener('click', fitMap);
 window.addEventListener('resize', fitMap);
 
-const savedToken = sessionStorage.getItem('sharedMapToken');
-if (savedToken) {
-  $('token').value = savedToken;
-  $('tokenForm').requestSubmit();
-}
+refresh();
+state.timer = window.setInterval(refresh, 3000);
