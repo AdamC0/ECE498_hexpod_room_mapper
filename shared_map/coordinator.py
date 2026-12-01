@@ -12,6 +12,7 @@ import time
 import zlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
+from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 import yaml
@@ -68,6 +69,7 @@ class SharedState(object):
         self.dirty = False
         self.condition = threading.Condition(self.lock)
         self.next_alignment = {}
+        self.aligning = set()
         self.worker = threading.Thread(target=self._maintenance_loop)
         self.worker.daemon = True
         self.worker.start()
@@ -107,25 +109,22 @@ class SharedState(object):
                 self.dirty = False
                 grids = dict(self.grids)
                 transforms = dict(self.transforms)
+                aligning = set(self.aligning)
+                next_alignment = dict(self.next_alignment)
             now = time.time()
             candidates = [robot_id for robot_id in grids if robot_id != self.anchor and
                           robot_id not in transforms and self.anchor in grids and
-                          now >= self.next_alignment.get(robot_id, 0.0)]
+                          robot_id not in aligning and
+                          now >= next_alignment.get(robot_id, 0.0)]
             if candidates:
                 robot_id = candidates[0]
-                result = self._estimate(robot_id, grids)
                 with self.lock:
-                    self.next_alignment[robot_id] = time.time() + retry
-                    current = self.grids.get(robot_id)
-                    if current is not None and current['session_id'] == grids[robot_id]['session_id']:
-                        if result is None:
-                            self.transform_info[robot_id] = {
-                                'status': 'unaligned', 'automatic': True, 'score': 0.0}
-                        else:
-                            self.transforms[robot_id] = result.pop('matrix')
-                            result['status'] = 'aligned'
-                            self.transform_info[robot_id] = result
-                    transforms = dict(self.transforms)
+                    self.aligning.add(robot_id)
+                    self.next_alignment[robot_id] = now + retry
+                worker = threading.Thread(target=self._alignment_job,
+                                          args=(robot_id, grids))
+                worker.daemon = True
+                worker.start()
             try:
                 fused = fuse_grids(grids, transforms,
                                    resolution=float(self.config.get('resolution', 0.05)),
@@ -147,6 +146,32 @@ class SharedState(object):
                     'origin_yaw', 'frame_id')}
                 self.shared_png = render_grid_png(fused)
                 self.updated = time.time()
+
+    def _alignment_job(self, robot_id, grids):
+        try:
+            result = self._estimate(robot_id, grids)
+            with self.lock:
+                current = self.grids.get(robot_id)
+                if current is not None and current['session_id'] == grids[robot_id]['session_id']:
+                    if result is None:
+                        self.transform_info[robot_id] = {
+                            'status': 'unaligned', 'automatic': True, 'score': 0.0}
+                    else:
+                        self.transforms[robot_id] = result.pop('matrix')
+                        result['status'] = 'aligned'
+                        self.transform_info[robot_id] = result
+                self.dirty = True
+                self.condition.notify()
+        except Exception as exc:
+            with self.lock:
+                self.transform_info[robot_id] = {
+                    'status': 'error', 'automatic': True, 'score': 0.0,
+                    'detail': str(exc)}
+                self.dirty = True
+                self.condition.notify()
+        finally:
+            with self.lock:
+                self.aligning.discard(robot_id)
 
     def status(self):
         with self.lock:
@@ -242,7 +267,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(400, {'error': str(exc)})
 
     def do_GET(self):
-        path = self.path.split('?', 1)[0]
+        parsed = urlparse(self.path)
+        path = parsed.path
         if path in ('/', '/ui', '/index.html'):
             return self._ui('index.html', 'text/html; charset=utf-8')
         if path == '/styles.css':
@@ -263,6 +289,16 @@ class Handler(BaseHTTPRequestHandler):
             if preview is None:
                 return self._json(404, {'error': 'no shared map yet'})
             return self._bytes(200, preview, 'image/png')
+        if path == '/v1/robot_map':
+            robot_id = (parse_qs(parsed.query).get('robot_id') or [''])[0]
+            if robot_id not in self.server.allowed_robots:
+                return self._json(404, {'error': 'robot map not found'})
+            with self.server.state.lock:
+                grid = self.server.state.grids.get(robot_id)
+                packed = pack_grid(grid) if grid is not None else None
+            if packed is None:
+                return self._json(404, {'error': 'robot map not found'})
+            return self._json(200, packed)
         self._json(404, {'error': 'not found'})
 
 

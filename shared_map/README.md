@@ -44,6 +44,12 @@ seconds. Registration and fusion run in a background worker, so HTTP status and
 uploads do not wait for map matching. Failed automatic alignment is retried no
 more than once every five minutes.
 
+Alignment runs in a separate worker from fusion. A slow or rejected Robot 2
+registration therefore cannot delay Robot 1 anchor-map publication or later
+changed-map updates. For read-only diagnostics, an individual compressed grid
+is available from `/v1/robot_map?robot_id=<id>`; it is never used as a planner
+or control endpoint.
+
 The agent publishes no TF. The accepted affine matrix stays in the status JSON
 until a controlled alignment test demonstrates that adding a shared-frame TF is
 safe for both existing trees.

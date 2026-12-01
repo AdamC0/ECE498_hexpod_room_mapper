@@ -71,6 +71,11 @@ adds systemd protection:
 - changed-map upload: at most once per five seconds;
 - failed alignment retry: at most once per five minutes.
 
+Alignment runs separately from fusion, so an expensive or rejected
+registration cannot delay anchor-map publication. The coordinator also exposes
+each compressed input grid through the read-only `/v1/robot_map` diagnostic
+endpoint for alignment analysis.
+
 Eight shared-map tests pass on the workstation and natively on both robots.
 They cover protocol integrity,
 signed occupancy values, conservative fusion, automatic overlap alignment,
