@@ -17,6 +17,12 @@ alignment matrices are carried in the status message without changing either
 production TF tree. No component publishes motion, goals, or safety state, and
 `/map` is never replaced.
 
+The coordinator also serves a read-only shared-map dashboard at
+`http://172.20.10.12:8765/`. It requires the existing shared-map token before
+showing API data, retains that token only for the browser tab, and exposes no
+motion or planner controls. It reports input freshness and alignment state so
+an excluded `unaligned` map cannot be mistaken for fused evidence.
+
 The Wi-Fi profiles, addresses, usernames, and passwords are outside this
 integration and must not be changed. The shared-map token is generated on the
 robots, mode 600, and is not stored in Git.

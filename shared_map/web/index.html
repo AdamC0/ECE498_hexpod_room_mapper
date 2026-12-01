@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JetHexa Shared Map</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <div>
+      <p class="eyebrow">JETHEXA COOPERATIVE MAPPING</p>
+      <h1>Shared Map Monitor</h1>
+    </div>
+    <div class="connection" id="connection"><span class="dot"></span><span>Disconnected</span></div>
+  </header>
+  <main>
+    <section class="access panel" id="accessPanel">
+      <div>
+        <h2>Connect to the coordinator</h2>
+        <p>Enter the shared-map token. It stays in this browser tab and is never placed in the URL.</p>
+      </div>
+      <form id="tokenForm">
+        <label for="token">Shared-map token</label>
+        <div class="token-row">
+          <input id="token" type="password" autocomplete="off" spellcheck="false" required minlength="24">
+          <button type="submit">Connect</button>
+        </div>
+        <p class="form-error" id="formError" role="alert"></p>
+      </form>
+    </section>
+    <section class="dashboard hidden" id="dashboard">
+      <div class="summary-grid">
+        <article class="metric panel"><span>Shared revision</span><strong id="revision">—</strong></article>
+        <article class="metric panel"><span>Last fused</span><strong id="updated">—</strong></article>
+        <article class="metric panel"><span>Map size</span><strong id="mapSize">—</strong></article>
+        <article class="metric panel"><span>Resolution</span><strong id="resolution">—</strong></article>
+      </div>
+      <div class="workspace">
+        <section class="map-panel panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">DISPLAY ONLY</p><h2>Fused occupancy grid</h2></div>
+            <div class="map-controls">
+              <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+              <button id="fitMap" type="button">Fit</button>
+              <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+            </div>
+          </div>
+          <div class="map-viewport" id="mapViewport">
+            <img id="mapImage" alt="Shared occupancy map">
+            <div class="map-empty" id="mapEmpty">Waiting for the first shared map…</div>
+          </div>
+          <div class="legend"><span class="unknown"></span>Unknown <span class="free"></span>Free <span class="occupied"></span>Occupied</div>
+        </section>
+        <aside class="robots-panel panel">
+          <div class="panel-heading"><div><p class="eyebrow">INPUT STREAMS</p><h2>Robots</h2></div></div>
+          <div id="robots" class="robot-list"></div>
+          <div class="safety-note">
+            <strong>Read-only integration</strong>
+            <p>This dashboard cannot command motion. Unaligned robot maps are excluded from fusion.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

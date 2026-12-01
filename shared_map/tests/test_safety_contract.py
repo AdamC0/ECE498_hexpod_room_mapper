@@ -21,6 +21,16 @@ class SafetyContractTests(unittest.TestCase):
             self.assertIn('shared_topic: /shared_map', config)
             self.assertNotIn('shared_topic: /map\n', config)
 
+    def test_web_ui_is_read_only(self):
+        web_root = os.path.join(ROOT, 'web')
+        source = ''
+        for name in ('index.html', 'app.js'):
+            with open(os.path.join(web_root, name), 'r') as stream:
+                source += stream.read()
+        forbidden = ('cmd_vel', 'move_base', '/goal', 'pause', 'resume', 'reset')
+        for value in forbidden:
+            self.assertNotIn(value, source.lower())
+
 
 if __name__ == '__main__':
     unittest.main()

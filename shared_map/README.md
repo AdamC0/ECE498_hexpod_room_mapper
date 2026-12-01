@@ -8,6 +8,14 @@ publishers and does not replace `/map`. Once alignment is accepted, its
 validated local-map-to-shared-map matrix is included in `/shared_map/status`.
 The safety-gated deployment does not alter either production TF tree.
 
+The same coordinator provides a read-only dashboard at
+`http://172.20.10.12:8765/`. Enter the token stored in
+`shared_map/config/shared_token`; the browser keeps it only in session storage.
+The dashboard displays fusion freshness, each robot's local revision and
+alignment state, and a zoomable cached occupancy-grid preview. It has no
+motion, goal, planner, reset, or map-editing controls. API and map-image
+requests remain token authenticated.
+
 Robot 1 (`172.20.10.12`) hosts the authenticated coordinator on TCP 8765. Both
 agents send only changed grids. Robot 1 is the global-frame anchor. Robot 2 is
 included only after automatic overlap registration passes the configured score,

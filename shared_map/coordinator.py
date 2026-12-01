@@ -2,10 +2,13 @@
 from __future__ import absolute_import, print_function
 
 import argparse
+import binascii
 import json
 import os
+import struct
 import threading
 import time
+import zlib
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 
@@ -14,6 +17,28 @@ import yaml
 
 from fusion import configured_transform, estimate_transform, fuse_grids, identity_transform
 from protocol import dumps_grid, loads_grid, pack_grid
+
+
+def render_grid_png(grid):
+    """Render an OccupancyGrid as a cached, browser-friendly RGBA PNG."""
+    width, height = int(grid['width']), int(grid['height'])
+    cells = np.asarray(grid['data'], dtype=np.int16).reshape((height, width))
+    cells = np.flipud(cells)
+    rgba = np.empty((height, width, 4), dtype=np.uint8)
+    rgba[:, :, :] = (17, 26, 34, 255)
+    free = cells >= 0
+    rgba[free] = (232, 240, 242, 255)
+    occupied = cells >= 50
+    rgba[occupied] = (244, 91, 74, 255)
+    rows = b''.join(b'\x00' + row.tobytes() for row in rgba)
+
+    def chunk(kind, payload):
+        checksum = binascii.crc32(kind + payload) & 0xffffffff
+        return struct.pack('>I', len(payload)) + kind + payload + struct.pack('>I', checksum)
+
+    header = struct.pack('>IIBBBBB', width, height, 8, 6, 0, 0, 0)
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) +
+            chunk(b'IDAT', zlib.compress(rows, 6)) + chunk(b'IEND', b''))
 
 
 class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
@@ -33,6 +58,8 @@ class SharedState(object):
             self.transforms[robot_id] = configured_transform(values)
             self.transform_info[robot_id] = {'score': 1.0, 'automatic': False, 'status': 'manual'}
         self.shared = None
+        self.shared_info = None
+        self.shared_png = None
         self.revision = 0
         self.updated = 0.0
         self.dirty = False
@@ -108,6 +135,10 @@ class SharedState(object):
                               'revision': self.revision, 'stamp': time.time(),
                               'frame_id': 'shared_map'})
                 self.shared = pack_grid(fused)
+                self.shared_info = {key: fused[key] for key in (
+                    'revision', 'width', 'height', 'resolution', 'origin_x', 'origin_y',
+                    'origin_yaw', 'frame_id')}
+                self.shared_png = render_grid_png(fused)
                 self.updated = time.time()
 
     def status(self):
@@ -121,7 +152,7 @@ class SharedState(object):
                 robots[robot_id] = {'session_id': grid['session_id'], 'revision': grid['revision'],
                                     'received': grid.get('received', 0.0), 'transform': transform}
             return {'anchor_robot': self.anchor, 'revision': self.revision, 'updated': self.updated,
-                    'robots': robots}
+                    'shared_map': self.shared_info, 'robots': robots}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -135,8 +166,31 @@ class Handler(BaseHTTPRequestHandler):
 
     def _json(self, status, value):
         body = json.dumps(value, separators=(',', ':')).encode('utf-8')
+        self._bytes(status, body, 'application/json')
+
+    def _bytes(self, status, body, content_type, cache='no-store'):
         self.send_response(status)
-        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Type', content_type)
+        self.send_header('Cache-Control', cache)
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _ui(self, name, content_type):
+        path = os.path.join(self.server.ui_dir, name)
+        try:
+            with open(path, 'rb') as stream:
+                body = stream.read()
+        except IOError:
+            return self._json(404, {'error': 'web UI asset not found'})
+        self.send_response(200)
+        self.send_header('Content-Type', content_type)
+        self.send_header('Cache-Control', 'no-cache')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Content-Security-Policy',
+                         "default-src 'self'; connect-src 'self'; img-src 'self' blob:; "
+                         "style-src 'self'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'")
         self.send_header('Content-Length', str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -160,16 +214,29 @@ class Handler(BaseHTTPRequestHandler):
             self._json(400, {'error': str(exc)})
 
     def do_GET(self):
+        path = self.path.split('?', 1)[0]
+        if path in ('/', '/ui', '/index.html'):
+            return self._ui('index.html', 'text/html; charset=utf-8')
+        if path == '/styles.css':
+            return self._ui('styles.css', 'text/css; charset=utf-8')
+        if path == '/app.js':
+            return self._ui('app.js', 'application/javascript; charset=utf-8')
         if not self._authorized():
             return self._json(403, {'error': 'forbidden'})
-        if self.path == '/v1/status':
+        if path == '/v1/status':
             return self._json(200, self.server.state.status())
-        if self.path == '/v1/shared_map':
+        if path == '/v1/shared_map':
             with self.server.state.lock:
                 shared = self.server.state.shared
             if shared is None:
                 return self._json(404, {'error': 'no shared map yet'})
             return self._json(200, shared)
+        if path == '/v1/shared_map.png':
+            with self.server.state.lock:
+                preview = self.server.state.shared_png
+            if preview is None:
+                return self._json(404, {'error': 'no shared map yet'})
+            return self._bytes(200, preview, 'image/png')
         self._json(404, {'error': 'not found'})
 
 
@@ -189,6 +256,7 @@ def main():
     server.token = token
     server.allowed_robots = set(config['allowed_robots'])
     server.max_request_bytes = int(config.get('max_request_bytes', 12000000))
+    server.ui_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web')
     print('shared-map coordinator listening on {}:{}'.format(*server.server_address), flush=True)
     server.serve_forever()
 
