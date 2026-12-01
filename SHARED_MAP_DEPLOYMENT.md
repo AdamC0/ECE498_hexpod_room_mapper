@@ -12,9 +12,10 @@ The integration is deployed only into full copies:
 
 Robot 1 hosts the coordinator at `172.20.10.12:8765`. Both robots run a
 read-only ROS agent that subscribes to the local `/map`, uploads compressed
-revisions, publishes `/shared_map` and `/shared_map/status`, and broadcasts a
-validated `shared_map -> map` transform. No component publishes motion, goals,
-or safety state, and `/map` is never replaced.
+revisions, and publishes `/shared_map` and `/shared_map/status`. Validated
+alignment matrices are carried in the status message without changing either
+production TF tree. No component publishes motion, goals, or safety state, and
+`/map` is never replaced.
 
 The Wi-Fi profiles, addresses, usernames, and passwords are outside this
 integration and must not be changed. The shared-map token is generated on the
@@ -58,16 +59,33 @@ adds systemd protection:
 - changed-map upload: at most once per 30 seconds;
 - failed alignment retry: at most once per five minutes.
 
-Eight shared-map tests pass on the workstation. They cover protocol integrity,
+Eight shared-map tests pass on the workstation and natively on both robots.
+They cover protocol integrity,
 signed occupancy values, conservative fusion, automatic overlap alignment,
 insufficient-geometry rejection, nonblocking uploads, absence of motion
 interfaces, and separation of `/map` from `/shared_map`. The existing 310-test
-room-mapper host suite also passes. Six shared-map tests passed natively on both
-robots before the two safety-contract checks were added; the complete updated
-native suite and final live load soak are the remaining deployment gates.
+room-mapper host suite also passes.
 
-No motion was commanded during implementation or validation. Robot 1 was last
-observed `AUTO PAUSED` with `Command: stop`; Robot 2 was idle with no goal.
+The corrected services use direct Python startup with fixed ROS paths and are
+enabled on both robots. A live read-only sample with both production mapping
+stacks active measured approximately 3.7% CPU for the coordinator, 2.8% for
+Robot 1's agent, and 1.4% for Robot 2's agent. The coordinator reported shared
+revision 10 and fresh revisions from both robots. Robot 2 remained `unaligned`
+because its current map did not meet the overlap-confidence gate; its cells
+were therefore excluded rather than guessed into the anchor map.
+
+ROS node inspection on each robot showed only `/shared_map`,
+`/shared_map/status`, and `/rosout` publications, with `/map` as the sole
+subscription. No motion was commanded by the shared layer. During the final
+passive audit, Robot 1's original controller independently reported active
+translation and Robot 2's original dashboard independently reported RTAB-Map
+mapping. Those were external production-controller states, not shared-layer
+commands or physical-motion validation.
+
+Both robots remained on SSID `Iphone` at their existing addresses. No Wi-Fi
+profile, IP address, username, or password was changed. Controlled real-map
+overlap alignment, reset/reconnection behavior, and directly supervised motion
+remain validation gates before the shared map may influence planning.
 
 ## Rollback
 

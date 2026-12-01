@@ -15,7 +15,6 @@ except ImportError:
     import urllib.request as urllib2
 
 import rospy
-import tf
 import yaml
 from nav_msgs.msg import OccupancyGrid
 from std_msgs.msg import String
@@ -32,7 +31,6 @@ class SharedMapAgent(object):
         self.latest_lock = threading.Lock()
         self.last_crc = None
         self.last_shared_revision = -1
-        self.tf_broadcaster = tf.TransformBroadcaster()
         with open(config['token_file'], 'r') as stream:
             self.token = stream.read().strip()
         if len(self.token) < 24:
@@ -84,18 +82,6 @@ class SharedMapAgent(object):
         self.shared_pub.publish(message)
         self.last_shared_revision = revision
 
-    def _publish_transform(self, status):
-        robot = (status.get('robots') or {}).get(self.robot_id) or {}
-        transform = robot.get('transform') or {}
-        matrix = transform.get('matrix')
-        if transform.get('status') not in ('anchor', 'aligned', 'manual') or not matrix:
-            return
-        yaw = math.atan2(float(matrix[1][0]), float(matrix[0][0]))
-        quaternion = tf.transformations.quaternion_from_euler(0.0, 0.0, yaw)
-        self.tf_broadcaster.sendTransform(
-            (float(matrix[0][2]), float(matrix[1][2]), 0.0), quaternion, rospy.Time.now(),
-            self.config.get('local_map_frame', 'map'), self.config.get('shared_frame', 'shared_map'))
-
     def loop(self):
         rate = rospy.Rate(1.0 / max(0.5, float(self.config.get('poll_period', 2.0))))
         revision = 0
@@ -120,7 +106,6 @@ class SharedMapAgent(object):
                     except urllib2.HTTPError as exc:
                         if exc.code != 404:
                             raise
-                self._publish_transform(status)
                 self.status_pub.publish(String(data=json.dumps(status, separators=(',', ':'))))
             except Exception as exc:
                 self.status_pub.publish(String(data=json.dumps({'error': str(exc), 'robot_id': self.robot_id})))

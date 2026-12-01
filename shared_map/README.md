@@ -4,9 +4,9 @@ This directory is intentionally separate from both robots' original mapping
 implementations. Each robot keeps its own ROS master, local `/map`, localization,
 planner, and collision checks. The agent only reads `/map`, uploads compressed
 occupancy evidence, and publishes the result on `/shared_map`. It has no motion
-publishers and does not replace `/map`. Once alignment is accepted, each agent
-also broadcasts the validated `shared_map -> map` transform on its own ROS
-master so its local robot pose can be displayed in the shared frame.
+publishers and does not replace `/map`. Once alignment is accepted, its
+validated local-map-to-shared-map matrix is included in `/shared_map/status`.
+The safety-gated deployment does not alter either production TF tree.
 
 Robot 1 (`172.20.10.12`) hosts the authenticated coordinator on TCP 8765. Both
 agents send only changed grids. Robot 1 is the global-frame anchor. Robot 2 is
@@ -29,6 +29,10 @@ capped at 5% of one CPU and run at nice level 10; the coordinator is capped at
 seconds. Registration and fusion run in a background worker, so HTTP status and
 uploads do not wait for map matching. Failed automatic alignment is retried no
 more than once every five minutes.
+
+The agent publishes no TF. The accepted affine matrix stays in the status JSON
+until a controlled alignment test demonstrates that adding a shared-frame TF is
+safe for both existing trees.
 
 Validation commands:
 

@@ -8,7 +8,11 @@ Type=simple
 User=hiwonder
 WorkingDirectory=/home/hiwonder/room_mapper_shared/shared_map
 Environment=ROS_MASTER_URI=http://127.0.0.1:11311
+Environment=ROS_ROOT=/opt/ros/melodic/share/ros
+Environment=ROS_PACKAGE_PATH=/opt/ros/melodic/share
 Environment=PYTHONPATH=/opt/ros/melodic/lib/python2.7/dist-packages
+Environment=LD_LIBRARY_PATH=/opt/ros/melodic/lib
+Environment=PATH=/opt/ros/melodic/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ExecStart=/usr/bin/python2 /home/hiwonder/room_mapper_shared/shared_map/agent.py --config /home/hiwonder/room_mapper_shared/shared_map/config/robot1.yaml
 Restart=always
 RestartSec=10
