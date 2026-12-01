@@ -1,0 +1,17 @@
+[Unit]
+Description=JetHexa shared occupancy-map coordinator
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hiwonder
+WorkingDirectory=/home/hiwonder/room_mapper_shared/shared_map
+ExecStart=/usr/bin/python3 /home/hiwonder/room_mapper_shared/shared_map/coordinator.py --config /home/hiwonder/room_mapper_shared/shared_map/config/coordinator.yaml
+Restart=on-failure
+RestartSec=5
+Nice=15
+CPUQuota=20%
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,19 @@
+bind: 0.0.0.0
+port: 8765
+token_file: /home/hiwonder/room_mapper_shared/shared_map/config/shared_token
+anchor_robot: jethexa_room_mapper
+allowed_robots:
+  - jethexa_room_mapper
+  - jethexa_dashboard
+resolution: 0.05
+max_cells: 4000000
+max_request_bytes: 12000000
+alignment:
+  yaw_step_deg: 10.0
+  min_score: 0.52
+  min_overlap_cells: 35
+  retry_period: 300.0
+# A measured transform may be added after a controlled placement, for example:
+# manual_transforms:
+#   jethexa_dashboard: {x: 0.0, y: 0.0, yaw_deg: 0.0}
+manual_transforms: {}

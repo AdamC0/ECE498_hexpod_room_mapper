@@ -1,0 +1,11 @@
+robot_id: jethexa_room_mapper
+coordinator: http://172.20.10.12:8765
+token_file: /home/hiwonder/room_mapper_shared/shared_map/config/shared_token
+map_topic: /map
+shared_topic: /shared_map
+status_topic: /shared_map/status
+local_map_frame: map
+shared_frame: shared_map
+upload_period: 30.0
+poll_period: 5.0
+timeout: 5.0

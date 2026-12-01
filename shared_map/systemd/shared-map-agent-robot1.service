@@ -1,0 +1,19 @@
+[Unit]
+Description=JetHexa room-mapper shared-map agent
+After=network-online.target ros.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hiwonder
+WorkingDirectory=/home/hiwonder/room_mapper_shared/shared_map
+Environment=ROS_MASTER_URI=http://127.0.0.1:11311
+Environment=PYTHONPATH=/opt/ros/melodic/lib/python2.7/dist-packages
+ExecStart=/usr/bin/python2 /home/hiwonder/room_mapper_shared/shared_map/agent.py --config /home/hiwonder/room_mapper_shared/shared_map/config/robot1.yaml
+Restart=always
+RestartSec=10
+Nice=10
+CPUQuota=5%
+
+[Install]
+WantedBy=multi-user.target
