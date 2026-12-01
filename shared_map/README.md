@@ -39,7 +39,7 @@ The originals remain untouched. Loss of the coordinator or Wi-Fi only makes
 
 Resource controls intentionally protect the production stacks: agents are
 capped at 5% of one CPU and run at nice level 10; the coordinator is capped at
-20% and nice level 15. Grids upload only when changed and at most every 30
+20% and nice level 15. Grids upload only when changed and at most every five
 seconds. Registration and fusion run in a background worker, so HTTP status and
 uploads do not wait for map matching. Failed automatic alignment is retried no
 more than once every five minutes.

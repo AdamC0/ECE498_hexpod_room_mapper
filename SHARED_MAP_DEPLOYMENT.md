@@ -68,7 +68,7 @@ adds systemd protection:
 
 - coordinator: nice 15, maximum 20% of one CPU;
 - each agent: nice 10, maximum 5% of one CPU;
-- changed-map upload: at most once per 30 seconds;
+- changed-map upload: at most once per five seconds;
 - failed alignment retry: at most once per five minutes.
 
 Eight shared-map tests pass on the workstation and natively on both robots.

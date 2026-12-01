@@ -9,8 +9,8 @@ max_cells: 4000000
 max_request_bytes: 12000000
 alignment:
   yaw_step_deg: 10.0
-  min_score: 0.52
-  min_overlap_cells: 35
+  min_score: 0.82
+  min_overlap_cells: 100
   retry_period: 300.0
 # A measured transform may be added after a controlled placement, for example:
 # manual_transforms:
