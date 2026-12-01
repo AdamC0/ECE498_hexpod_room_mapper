@@ -102,6 +102,22 @@ Robot 1's original controller was `AUTO PAUSED` with `Command: stop`; Robot 2's
 original RTAB-Map mapping session was active. No shared-layer motion command was
 available or issued.
 
+The read-only web dashboard was deployed at commit `1f71db7`. Eleven
+shared-map tests pass on the workstation and natively on both robots, including
+the public dashboard shell, authenticated status/map boundary, PNG rendering,
+and absence of web motion interfaces. The existing 310-test host-shim suite
+also passes. After restarting only the three shared-map services, the page and
+authenticated PNG endpoint returned HTTP 200. Both ROS masters received the
+same 513 x 513, 0.05 m `/shared_map`, while the original Robot 1 mapper and
+Robot 2 RTAB-Map processes remained running.
+
+That fresh session automatically accepted Robot 2 with score 0.765 and 1,287
+overlap cells, producing shared revision 1. This is algorithmic overlap
+evidence only, not a measured physical-frame validation. The shared grid
+therefore remains display-only and must not feed either planner until the
+controlled validation gates above pass. No motion was commanded during this
+deployment.
+
 ## Rollback
 
 The shared layer can be removed from runtime without touching either mapper:
