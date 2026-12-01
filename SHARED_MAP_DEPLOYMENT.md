@@ -87,6 +87,15 @@ profile, IP address, username, or password was changed. Controlled real-map
 overlap alignment, reset/reconnection behavior, and directly supervised motion
 remain validation gates before the shared map may influence planning.
 
+A later read-only sample with both original mapping stacks confirmed shared
+revision 14 from Robot 1 local revision 7 and Robot 2 local revision 5. Both
+agents published the same 513 x 513, 0.05 m anchor grid. Robot 2 still did not
+pass the overlap gate and remained excluded as `unaligned`. At that sample the
+coordinator/Robot 1 agent/Robot 2 agent used approximately 2.9%/2.4%/0.8% CPU.
+Robot 1's original controller was `AUTO PAUSED` with `Command: stop`; Robot 2's
+original RTAB-Map mapping session was active. No shared-layer motion command was
+available or issued.
+
 ## Rollback
 
 The shared layer can be removed from runtime without touching either mapper:
