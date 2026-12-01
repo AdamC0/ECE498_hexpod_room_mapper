@@ -23,11 +23,13 @@ function robotCard(name, robot, anchor) {
   const transform = robot.transform || {};
   const status = transform.status || 'unaligned';
   const received = Number(robot.received || 0);
+  const poseAge = robot.pose ? age(Number(robot.pose.received || 0)) : 'Unavailable';
   return `<article class="robot">
     <div class="robot-head"><h3>${escapeHtml(name)}</h3><span class="badge ${escapeHtml(status)}">${escapeHtml(status)}</span></div>
     <dl><dt>Role</dt><dd>${name === anchor ? 'Anchor' : 'Contributor'}</dd>
       <dt>Local revision</dt><dd>${Number(robot.revision || 0)}</dd>
       <dt>Last received</dt><dd>${age(received)}</dd>
+      <dt>Robot pose</dt><dd>${poseAge}</dd>
       <dt>Alignment score</dt><dd>${Number(transform.score || 0).toFixed(2)}</dd></dl>
   </article>`;
 }
@@ -35,7 +37,11 @@ function robotCard(name, robot, anchor) {
 function setZoom(value) {
   state.zoom = Math.min(5, Math.max(.2, value));
   const image = $('mapImage');
-  if (image.naturalWidth) image.style.width = `${image.naturalWidth * state.zoom}px`;
+  const stage = $('mapStage');
+  if (image.naturalWidth) {
+    stage.style.width = `${image.naturalWidth * state.zoom}px`;
+    stage.style.height = `${image.naturalHeight * state.zoom}px`;
+  }
 }
 
 function fitMap() {
@@ -43,6 +49,28 @@ function fitMap() {
   const viewport = $('mapViewport');
   if (!image.naturalWidth) return;
   setZoom(Math.min((viewport.clientWidth - 30) / image.naturalWidth, (viewport.clientHeight - 30) / image.naturalHeight, 1.5));
+}
+
+function renderMarkers(status, map) {
+  const markers = [];
+  const widthMeters = Number(map.width) * Number(map.resolution);
+  const heightMeters = Number(map.height) * Number(map.resolution);
+  for (const [name, robot] of Object.entries(status.robots || {})) {
+    const pose = robot.pose;
+    if (!pose) continue;
+    const left = 100 * (Number(pose.x) - Number(map.origin_x)) / widthMeters;
+    const top = 100 - 100 * (Number(pose.y) - Number(map.origin_y)) / heightMeters;
+    if (left < 0 || left > 100 || top < 0 || top > 100) continue;
+    const stale = Date.now() / 1000 - Number(pose.received || 0) > 15;
+    const anchor = name === status.anchor_robot;
+    const label = anchor ? 'Robot 1' : 'Robot 2';
+    const heading = -Number(pose.yaw) * 180 / Math.PI;
+    markers.push(`<div class="robot-marker ${anchor ? 'anchor' : 'contributor'} ${stale ? 'stale' : ''}" style="left:${left.toFixed(3)}%;top:${top.toFixed(3)}%" title="${escapeHtml(label)}: ${Number(pose.x).toFixed(2)}, ${Number(pose.y).toFixed(2)} m">
+      <span class="marker-heading" style="transform:rotate(${heading.toFixed(2)}deg)"></span>
+      <span class="marker-core"></span><span class="marker-label">${escapeHtml(label)}</span>
+    </div>`);
+  }
+  $('mapMarkers').innerHTML = markers.join('');
 }
 
 async function refreshMap(revision) {
@@ -73,7 +101,10 @@ async function refresh() {
     $('resolution').textContent = map ? `${Number(map.resolution).toFixed(2)} m/cell` : '—';
     const entries = Object.entries(status.robots || {});
     $('robots').innerHTML = entries.length ? entries.map(([name, robot]) => robotCard(name, robot, status.anchor_robot)).join('') : '<p>Waiting for robot maps…</p>';
-    if (map) await refreshMap(Number(status.revision));
+    if (map) {
+      await refreshMap(Number(status.revision));
+      renderMarkers(status, map);
+    }
   } catch (error) {
     $('connection').classList.remove('online');
     $('connection').lastElementChild.textContent = 'Connection lost';

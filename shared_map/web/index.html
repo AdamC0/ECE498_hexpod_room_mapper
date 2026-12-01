@@ -33,7 +33,10 @@
             </div>
           </div>
           <div class="map-viewport" id="mapViewport">
-            <img id="mapImage" alt="Shared occupancy map">
+            <div class="map-stage" id="mapStage">
+              <img id="mapImage" alt="Shared occupancy map">
+              <div class="map-markers" id="mapMarkers" aria-label="Robot positions"></div>
+            </div>
             <div class="map-empty" id="mapEmpty">Waiting for the first shared map…</div>
           </div>
           <div class="legend"><span class="unknown"></span>Unknown <span class="free"></span>Free <span class="occupied"></span>Occupied</div>

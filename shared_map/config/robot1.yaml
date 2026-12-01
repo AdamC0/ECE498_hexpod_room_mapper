@@ -4,7 +4,9 @@ map_topic: /map
 shared_topic: /shared_map
 status_topic: /shared_map/status
 local_map_frame: map
+base_frame: jethexa/base_link
 shared_frame: shared_map
 upload_period: 30.0
-poll_period: 5.0
+pose_period: 2.0
+poll_period: 2.0
 timeout: 5.0

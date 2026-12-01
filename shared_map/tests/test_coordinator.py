@@ -42,6 +42,20 @@ class CoordinatorTests(unittest.TestCase):
         self.assertIn(b'IHDR', preview)
         self.assertTrue(preview.endswith(b'IEND\xaeB`\x82'))
 
+    def test_robot_pose_is_transformed_into_shared_frame(self):
+        config = {'anchor_robot': 'r1', 'allowed_robots': ['r1', 'r2'],
+                  'manual_transforms': {'r2': {'x': 2.0, 'y': 3.0, 'yaw_deg': 90.0}},
+                  'alignment': {'retry_period': 300.0}}
+        state = SharedState(config)
+        with state.lock:
+            state.grids['r2'] = {'session_id': 's2', 'revision': 4, 'received': 10.0}
+        state.update_pose({'robot_id': 'r2', 'session_id': 's2', 'stamp': 11.0,
+                           'received': 12.0, 'x': 1.0, 'y': 0.0, 'yaw': 0.25})
+        pose = state.status()['robots']['r2']['pose']
+        self.assertAlmostEqual(2.0, pose['x'], places=6)
+        self.assertAlmostEqual(4.0, pose['y'], places=6)
+        self.assertAlmostEqual(0.25 + np.pi / 2.0, pose['yaw'], places=6)
+
     def test_web_ui_and_map_status_are_public(self):
         config = {'anchor_robot': 'r1', 'allowed_robots': ['r1'], 'resolution': 0.05,
                   'max_cells': 100000, 'alignment': {'retry_period': 300.0}}

@@ -23,6 +23,13 @@ login or shared token and are available to devices that can reach TCP 8765. It
 exposes no motion or planner controls. It reports input freshness and alignment
 state so an excluded `unaligned` map cannot be mistaken for fused evidence.
 
+The dashboard overlays a labeled heading marker for each robot whose local TF
+pose is available and whose map has an accepted shared-frame transform. Agents
+upload poses every two seconds; the coordinator performs the same validated
+local-to-shared transform used for map fusion. Unaligned robots are not drawn,
+and poses older than 15 seconds are faded. Pose sharing remains display-only:
+it publishes no TF, velocity, goal, or planner input.
+
 The Wi-Fi profiles, addresses, usernames, and passwords are outside this
 integration and must not be changed.
 

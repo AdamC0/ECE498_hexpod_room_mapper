@@ -15,6 +15,7 @@ except ImportError:
     import urllib.request as urllib2
 
 import rospy
+import tf
 import yaml
 from nav_msgs.msg import OccupancyGrid
 from std_msgs.msg import String
@@ -31,6 +32,7 @@ class SharedMapAgent(object):
         self.latest_lock = threading.Lock()
         self.last_crc = None
         self.last_shared_revision = -1
+        self.tf_listener = tf.TransformListener()
         self.shared_pub = rospy.Publisher(config.get('shared_topic', '/shared_map'), OccupancyGrid,
                                           queue_size=1, latch=True)
         self.status_pub = rospy.Publisher(config.get('status_topic', '/shared_map/status'), String,
@@ -60,6 +62,17 @@ class SharedMapAgent(object):
                 'origin_y': message.info.origin.position.y, 'origin_yaw': yaw,
                 'data': list(message.data)}
 
+    def _pose_payload(self):
+        try:
+            translation, rotation = self.tf_listener.lookupTransform(
+                self.config.get('local_map_frame', 'map'), self.config['base_frame'], rospy.Time(0))
+        except (tf.LookupException, tf.ConnectivityException, tf.ExtrapolationException):
+            return None
+        yaw = tf.transformations.euler_from_quaternion(rotation)[2]
+        return {'robot_id': self.robot_id, 'session_id': self.session_id,
+                'stamp': rospy.Time.now().to_sec(), 'x': translation[0],
+                'y': translation[1], 'yaw': yaw}
+
     def _publish_shared(self, packed):
         revision = int(packed['revision'])
         if revision == self.last_shared_revision:
@@ -82,6 +95,7 @@ class SharedMapAgent(object):
         rate = rospy.Rate(1.0 / max(0.5, float(self.config.get('poll_period', 2.0))))
         revision = 0
         last_upload = 0.0
+        last_pose_upload = 0.0
         while not rospy.is_shutdown():
             try:
                 with self.latest_lock:
@@ -95,6 +109,11 @@ class SharedMapAgent(object):
                         self._request('/v1/map', dumps_grid(self._grid_payload(message, revision)))
                         self.last_crc = checksum
                     last_upload = now
+                if now - last_pose_upload >= float(self.config.get('pose_period', 2.0)):
+                    pose = self._pose_payload()
+                    if pose is not None:
+                        self._request('/v1/pose', json.dumps(pose, separators=(',', ':')).encode('utf-8'))
+                    last_pose_upload = now
                 status = self._request('/v1/status')
                 if int(status.get('revision', -1)) != self.last_shared_revision:
                     try:

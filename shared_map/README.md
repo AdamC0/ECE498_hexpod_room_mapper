@@ -15,6 +15,13 @@ displays fusion freshness, each robot's local revision and alignment state,
 and a zoomable cached occupancy-grid preview. It has no motion, goal, planner,
 reset, or map-editing controls.
 
+Each agent also reads the robot base pose from its existing local TF tree and
+uploads that pose every two seconds. After a robot's map alignment is accepted,
+the coordinator transforms the pose into the shared frame and the dashboard
+draws a labeled heading marker over the map. An unaligned robot gets no marker,
+and a marker whose pose is more than 15 seconds old is visibly faded. This pose
+path is display-only and publishes no TF or control command.
+
 Robot 1 (`172.20.10.12`) hosts the coordinator on TCP 8765. Both
 agents send only changed grids. Robot 1 is the global-frame anchor. Robot 2 is
 included only after automatic overlap registration passes the configured score,

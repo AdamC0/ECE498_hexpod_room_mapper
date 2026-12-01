@@ -4,6 +4,7 @@ from __future__ import absolute_import, print_function
 import argparse
 import binascii
 import json
+import math
 import os
 import struct
 import threading
@@ -15,7 +16,8 @@ from socketserver import ThreadingMixIn
 import numpy as np
 import yaml
 
-from fusion import configured_transform, estimate_transform, fuse_grids, identity_transform
+from fusion import (configured_transform, estimate_transform, fuse_grids, identity_transform,
+                    transform_points)
 from protocol import dumps_grid, loads_grid, pack_grid
 
 
@@ -52,6 +54,7 @@ class SharedState(object):
         self.config = config
         self.anchor = config['anchor_robot']
         self.grids = {}
+        self.poses = {}
         self.transforms = {self.anchor: identity_transform()}
         self.transform_info = {self.anchor: {'score': 1.0, 'automatic': False, 'status': 'anchor'}}
         for robot_id, values in (config.get('manual_transforms') or {}).items():
@@ -81,6 +84,10 @@ class SharedState(object):
                     self.next_alignment.pop(robot_id, None)
             self.dirty = True
             self.condition.notify()
+
+    def update_pose(self, pose):
+        with self.lock:
+            self.poses[pose['robot_id']] = pose
 
     def _estimate(self, robot_id, grids):
         settings = self.config.get('alignment') or {}
@@ -149,8 +156,19 @@ class SharedState(object):
                 transform = dict(transform)
                 if robot_id in self.transforms:
                     transform['matrix'] = self.transforms[robot_id].tolist()
-                robots[robot_id] = {'session_id': grid['session_id'], 'revision': grid['revision'],
-                                    'received': grid.get('received', 0.0), 'transform': transform}
+                robot = {'session_id': grid['session_id'], 'revision': grid['revision'],
+                         'received': grid.get('received', 0.0), 'transform': transform}
+                pose = self.poses.get(robot_id)
+                matrix = self.transforms.get(robot_id)
+                if pose is not None and matrix is not None and pose['session_id'] == grid['session_id']:
+                    point = transform_points(matrix, np.array([[pose['x'], pose['y']]], dtype=np.float64))[0]
+                    rotation = math.atan2(matrix[1, 0], matrix[0, 0])
+                    yaw = math.atan2(math.sin(pose['yaw'] + rotation),
+                                     math.cos(pose['yaw'] + rotation))
+                    robot['pose'] = {'x': float(point[0]), 'y': float(point[1]),
+                                     'yaw': float(yaw), 'stamp': pose['stamp'],
+                                     'received': pose.get('received', 0.0)}
+                robots[robot_id] = robot
             return {'anchor_robot': self.anchor, 'revision': self.revision, 'updated': self.updated,
                     'shared_map': self.shared_info, 'robots': robots}
 
@@ -193,18 +211,33 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        if self.path != '/v1/map':
+        if self.path not in ('/v1/map', '/v1/pose'):
             return self._json(404, {'error': 'not found'})
         try:
             length = int(self.headers.get('Content-Length', '0'))
             if length <= 0 or length > self.server.max_request_bytes:
                 raise ValueError('invalid request size')
-            grid = loads_grid(self.rfile.read(length))
-            if grid['robot_id'] not in self.server.allowed_robots:
+            payload = self.rfile.read(length)
+            if self.path == '/v1/map':
+                grid = loads_grid(payload)
+                if grid['robot_id'] not in self.server.allowed_robots:
+                    raise ValueError('robot is not allowed')
+                grid['received'] = time.time()
+                self.server.state.update(grid)
+                return self._json(202, {'accepted': True, 'revision': self.server.state.revision})
+            pose = json.loads(payload.decode('utf-8'))
+            required = ('robot_id', 'session_id', 'stamp', 'x', 'y', 'yaw')
+            if any(key not in pose for key in required):
+                raise ValueError('pose fields are incomplete')
+            if pose['robot_id'] not in self.server.allowed_robots:
                 raise ValueError('robot is not allowed')
-            grid['received'] = time.time()
-            self.server.state.update(grid)
-            self._json(202, {'accepted': True, 'revision': self.server.state.revision})
+            for key in ('stamp', 'x', 'y', 'yaw'):
+                pose[key] = float(pose[key])
+                if not math.isfinite(pose[key]):
+                    raise ValueError('pose contains a non-finite value')
+            pose['received'] = time.time()
+            self.server.state.update_pose(pose)
+            self._json(202, {'accepted': True})
         except Exception as exc:
             self._json(400, {'error': str(exc)})
 
