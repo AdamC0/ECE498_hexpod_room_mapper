@@ -42,3 +42,15 @@ rostopic echo -n 1 /shared_map/info
 
 Do not feed `/shared_map` into either planner until stationary overlap alignment,
 map-reset, network-loss, and supervised motion tests have passed.
+
+## What is deliberately not enabled
+
+- `/shared_map` is not remapped onto `/map`.
+- Neither planner subscribes to `/shared_map`.
+- No shared frontier assignment is sent to either controller yet.
+- The sidecars have no velocity, gait, navigation-goal, pause, resume, or map-
+  reset interfaces.
+- Automatic registration does not accept sparse or ambiguous geometry.
+
+These restrictions keep both robots independently operational while the shared
+map is validated as display-only evidence.

@@ -39,3 +39,50 @@ sudo systemctl status shared-map-agent-robot2
 `/shared_map` is display and coordination evidence only. It must not be wired
 to either planner until controlled stationary overlap, reset, stale-map,
 network-partition, load, and directly supervised motion validation pass.
+
+## Deployed state — 2026-11-30
+
+The integration is committed on branch `shared-map-integration`. The original
+local repository remains on clean `main`, and neither original robot project
+contains the integration files.
+
+The first live prototype correctly delivered a synthetic fused map and a
+validated transform to both independent ROS masters, but synchronous matching
+consumed too much CPU under the production stacks. That version was stopped.
+The deployed revision moves registration/fusion to a background worker, limits
+unchanged-map transmission, polls metadata before downloading a full grid, and
+adds systemd protection:
+
+- coordinator: nice 15, maximum 20% of one CPU;
+- each agent: nice 10, maximum 5% of one CPU;
+- changed-map upload: at most once per 30 seconds;
+- failed alignment retry: at most once per five minutes.
+
+Eight shared-map tests pass on the workstation. They cover protocol integrity,
+signed occupancy values, conservative fusion, automatic overlap alignment,
+insufficient-geometry rejection, nonblocking uploads, absence of motion
+interfaces, and separation of `/map` from `/shared_map`. The existing 310-test
+room-mapper host suite also passes. Six shared-map tests passed natively on both
+robots before the two safety-contract checks were added; the complete updated
+native suite and final live load soak are the remaining deployment gates.
+
+No motion was commanded during implementation or validation. Robot 1 was last
+observed `AUTO PAUSED` with `Command: stop`; Robot 2 was idle with no goal.
+
+## Rollback
+
+The shared layer can be removed from runtime without touching either mapper:
+
+Robot 1:
+
+```bash
+sudo systemctl disable --now shared-map-agent-robot1 shared-map-coordinator
+```
+
+Robot 2:
+
+```bash
+sudo systemctl disable --now shared-map-agent-robot2
+```
+
+This leaves both copied directories and both original projects intact.
